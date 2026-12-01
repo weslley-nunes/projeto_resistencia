@@ -1,18 +1,24 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, Suspense } from 'react';
 import { signIn, getSession } from 'next-auth/react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
 import { Eye, EyeOff, Loader2 } from 'lucide-react';
 
-export default function LoginPage() {
+function LoginFormContent() {
+    const searchParams = useSearchParams();
+    const rawCallback = searchParams.get('callbackUrl');
+    const safeCallbackUrl =
+        rawCallback && rawCallback.startsWith('/') && !rawCallback.startsWith('//')
+            ? rawCallback
+            : '/dashboard';
+
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [isLoading, setIsLoading] = useState(false);
     const [showPassword, setShowPassword] = useState(false);
     const [error, setError] = useState('');
-    const router = useRouter();
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -21,7 +27,7 @@ export default function LoginPage() {
 
         try {
             const result = await signIn('credentials', {
-                username: email, // We decided to use email as username or allow login by email, but credentials provider expects 'username' field structure
+                username: email,
                 password,
                 redirect: false,
             });
@@ -29,16 +35,15 @@ export default function LoginPage() {
             if (result?.error) {
                 setError('Email ou senha inválidos.');
             } else {
-                // Fetch the updated session to check the role
                 const session = await getSession();
 
-                if (session?.user?.role === 'ADMIN') {
+                if (session?.user?.role === 'ADMIN' && safeCallbackUrl === '/dashboard') {
                     window.location.href = '/admin';
                 } else {
-                    window.location.href = '/dashboard';
+                    window.location.href = safeCallbackUrl;
                 }
             }
-        } catch (err) {
+        } catch {
             setError('Ocorreu um erro ao entrar.');
         } finally {
             setIsLoading(false);
@@ -55,7 +60,7 @@ export default function LoginPage() {
 
                 {/* Google Login */}
                 <button
-                    onClick={() => signIn('google', { callbackUrl: '/dashboard' })}
+                    onClick={() => signIn('google', { callbackUrl: safeCallbackUrl })}
                     className="w-full h-12 flex items-center justify-center gap-3 bg-white border border-gray-200 hover:bg-gray-50 text-gray-700 font-medium rounded-xl transition mb-6"
                 >
                     <svg className="w-5 h-5" viewBox="0 0 24 24">
@@ -143,5 +148,13 @@ export default function LoginPage() {
                 </div>
             </div>
         </div>
+    );
+}
+
+export default function LoginPage() {
+    return (
+        <Suspense fallback={<div className="min-h-screen bg-brand-secondary flex items-center justify-center text-white">Carregando...</div>}>
+            <LoginFormContent />
+        </Suspense>
     );
 }

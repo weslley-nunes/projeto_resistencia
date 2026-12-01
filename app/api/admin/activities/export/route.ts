@@ -3,7 +3,8 @@ import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import * as XLSX from 'xlsx';
-import { AULAS_CRONOGRAMA, TRILHAS_MODULOS } from '@/lib/activitiesData';
+import { AULAS_CRONOGRAMA, TRILHAS_MODULOS, ALL_TRILHAS_MODULOS, TRILHA_RECUPERACAO } from '@/lib/activitiesData';
+import { calculateCourseGrade, RECOVERY_CLASS_ID, RECOVERY_MODULE_ID } from '@/lib/grades';
 
 export async function GET(req: Request) {
     const session = await getServerSession(authOptions);
@@ -107,7 +108,7 @@ export async function GET(req: Request) {
         // -------------------------------------------------------------
         if (type === 'trail') {
             const moduleId = id || 'modulo1';
-            const trilha = TRILHAS_MODULOS.find(t => t.id === moduleId) || TRILHAS_MODULOS[0];
+            const trilha = ALL_TRILHAS_MODULOS.find(t => t.id === moduleId) || TRILHAS_MODULOS[0];
             const totalNodes = trilha.nodes.length;
 
             const progressMap = new Map<string, Set<string>>();
@@ -116,18 +117,29 @@ export async function GET(req: Request) {
                 progressMap.get(p.userId)!.add(p.nodeId);
             });
 
-            const quizMap = new Map();
-            quizResults.filter(q => q.moduleId === moduleId).forEach(q => {
-                if (!quizMap.has(q.userId)) quizMap.set(q.userId, q);
+            const quizByUser = new Map<string, any[]>();
+            quizResults.forEach(q => {
+                if (!quizByUser.has(q.userId)) quizByUser.set(q.userId, []);
+                quizByUser.get(q.userId)!.push(q);
+            });
+
+            const recoveryPracticeMap = new Map<string, any>();
+            submissions.filter(s => s.classId === RECOVERY_CLASS_ID).forEach(s => {
+                if (!recoveryPracticeMap.has(s.userId)) recoveryPracticeMap.set(s.userId, s);
             });
 
             const rows = students.map(student => {
                 const completedNodes = progressMap.get(student.id) || new Set();
                 const completedCount = completedNodes.size;
                 const isComplete = completedCount >= totalNodes;
-                const quiz = quizMap.get(student.id);
+                const userQuizzes = quizByUser.get(student.id) || [];
+                const courseGrade = calculateCourseGrade(userQuizzes);
+                const moduleQuizzes = userQuizzes.filter(q => q.moduleId === moduleId);
+                const quiz = moduleQuizzes.length > 0
+                    ? moduleQuizzes.reduce((best, cur) => (cur.score > best.score ? cur : best))
+                    : null;
 
-                return {
+                const baseRow: Record<string, any> = {
                     'Nome do Cursista': student.name || 'Sem Nome',
                     'E-mail': student.email || '-',
                     'Cidade': student.city || '-',
@@ -139,10 +151,20 @@ export async function GET(req: Request) {
                     'Resultado da Prova': quiz ? (quiz.passed ? 'APROVADO' : 'REPROVADO') : '-',
                     'Data da Prova': quiz?.completedAt ? new Date(quiz.completedAt).toLocaleString('pt-BR') : '-'
                 };
+
+                if (moduleId === RECOVERY_MODULE_ID) {
+                    const recSub = recoveryPracticeMap.get(student.id);
+                    baseRow['Atividade Prática Recuperação'] = recSub ? 'ENTREGUE' : 'NÃO ENTREGUE';
+                    baseRow['Nota Final do Curso'] = courseGrade.finalScore !== null ? `${courseGrade.finalScore}%` : '-';
+                    baseRow['Origem da Nota'] = courseGrade.gradeSourceLabel;
+                }
+
+                return baseRow;
             });
 
             const worksheet = XLSX.utils.json_to_sheet(rows);
-            XLSX.utils.book_append_sheet(workbook, worksheet, `Trilha_${trilha.numero}`);
+            const sheetName = moduleId === RECOVERY_MODULE_ID ? 'Recuperacao' : `Trilha_${trilha.numero}`;
+            XLSX.utils.book_append_sheet(workbook, worksheet, sheetName);
 
             const buf = XLSX.write(workbook, { type: 'buffer', bookType: 'xlsx' });
             return new NextResponse(buf, {
@@ -212,8 +234,10 @@ export async function GET(req: Request) {
                 }
             });
 
+            const recPractice = submissionMapByUserAndClass.get(`${student.id}_${RECOVERY_CLASS_ID}`);
             row['Total de Entregas'] = `${totalEntregas} de ${AULAS_CRONOGRAMA.length}`;
             row['Aproveitamento (%)'] = `${Math.round((totalEntregas / AULAS_CRONOGRAMA.length) * 100)}%`;
+            row['Atividade Recuperação'] = recPractice ? `ENTREGUE (${new Date(recPractice.createdAt).toLocaleDateString('pt-BR')})` : '-';
 
             return row;
         });
@@ -221,7 +245,7 @@ export async function GET(req: Request) {
         const sheetMatrizAulas = XLSX.utils.json_to_sheet(matrizAulas);
         XLSX.utils.book_append_sheet(workbook, sheetMatrizAulas, 'Matriz Aulas Práticas');
 
-        // Aba 3: Matriz de Trilhas de Aprendizagem e Provas
+        // Aba 3: Matriz de Trilhas de Aprendizagem, Provas e Nota Final (com Substituição por Recuperação)
         const userProgressMap = new Map<string, Set<string>>();
         userProgress.forEach(p => {
             const key = `${p.userId}_${p.moduleId}`;
@@ -229,10 +253,10 @@ export async function GET(req: Request) {
             userProgressMap.get(key)!.add(p.nodeId);
         });
 
-        const quizMapByUserAndModule = new Map<string, any>();
+        const quizzesByUser = new Map<string, any[]>();
         quizResults.forEach(q => {
-            const key = `${q.userId}_${q.moduleId}`;
-            if (!quizMapByUserAndModule.has(key)) quizMapByUserAndModule.set(key, q);
+            if (!quizzesByUser.has(q.userId)) quizzesByUser.set(q.userId, []);
+            quizzesByUser.get(q.userId)!.push(q);
         });
 
         const matrizTrilhas = students.map(student => {
@@ -243,22 +267,64 @@ export async function GET(req: Request) {
                 'Escola': student.school || '-'
             };
 
+            const userQuizzes = quizzesByUser.get(student.id) || [];
+            const courseGrade = calculateCourseGrade(userQuizzes);
+
             TRILHAS_MODULOS.forEach(trilha => {
                 const key = `${student.id}_${trilha.id}`;
                 const nodesCompleted = userProgressMap.get(key) || new Set();
                 const count = nodesCompleted.size;
                 const total = trilha.nodes.length;
-                const quiz = quizMapByUserAndModule.get(key);
+                const quiz = courseGrade.moduleScores[trilha.id as 'modulo1' | 'modulo2' | 'modulo3' | 'modulo4'];
 
                 row[`Etapa 0${trilha.numero} (Nós)`] = `${count}/${total} (${Math.round((count / total) * 100)}%)`;
                 row[`Etapa 0${trilha.numero} (Prova)`] = quiz ? `${quiz.score}% - ${quiz.passed ? 'APROVADO' : 'REPROVADO'}` : 'Não Realizada';
             });
+
+            const recPractice = submissionMapByUserAndClass.get(`${student.id}_${RECOVERY_CLASS_ID}`);
+            row['Recuperação (Prova)'] = courseGrade.recoveryResult
+                ? `${courseGrade.recoveryResult.score}% - ${courseGrade.recoveryResult.passed ? 'APROVADO' : 'REPROVADO'}`
+                : 'Não Realizada';
+            row['Recuperação (Atividade Prática)'] = recPractice ? 'ENTREGUE' : 'Não Entregue';
+            row['Média Regular (Etapas 1-4)'] = `${courseGrade.regularAverage}%`;
+            row['Nota Final do Curso'] = courseGrade.finalScore !== null ? `${courseGrade.finalScore}%` : 'Sem Nota';
+            row['Origem da Nota'] = courseGrade.gradeSourceLabel;
+            row['Situação Final'] = courseGrade.status;
 
             return row;
         });
 
         const sheetMatrizTrilhas = XLSX.utils.json_to_sheet(matrizTrilhas);
         XLSX.utils.book_append_sheet(workbook, sheetMatrizTrilhas, 'Matriz Trilhas e Provas');
+
+        // Aba 4: Relatório Específico do Módulo de Recuperação
+        const matrizRecuperacao = students.map(student => {
+            const userQuizzes = quizzesByUser.get(student.id) || [];
+            const courseGrade = calculateCourseGrade(userQuizzes);
+            const recNodes = userProgressMap.get(`${student.id}_${RECOVERY_MODULE_ID}`) || new Set();
+            const recPractice = submissionMapByUserAndClass.get(`${student.id}_${RECOVERY_CLASS_ID}`);
+
+            return {
+                'Nome': student.name || 'Sem Nome',
+                'E-mail': student.email || '-',
+                'Cidade': student.city || '-',
+                'Escola': student.school || '-',
+                'Revisões/Nós Recuperação': `${recNodes.size}/${TRILHA_RECUPERACAO.nodes.length}`,
+                'Atividade Prática Recuperação': recPractice ? 'ENTREGUE' : 'Não Entregue',
+                'Fez Prova Recuperação': courseGrade.usedRecovery ? 'SIM' : 'NÃO',
+                'Nota Recuperação': courseGrade.recoveryResult ? `${courseGrade.recoveryResult.score}%` : '-',
+                'Média Regular Anterior': `${courseGrade.regularAverage}%`,
+                'Nota Final Efetiva do Curso': courseGrade.finalScore !== null ? `${courseGrade.finalScore}%` : '-',
+                'Origem da Nota Final': courseGrade.gradeSourceLabel,
+                'Situação Final': courseGrade.status,
+                'Data Recuperação': courseGrade.recoveryResult?.completedAt
+                    ? new Date(courseGrade.recoveryResult.completedAt).toLocaleString('pt-BR')
+                    : '-'
+            };
+        });
+
+        const sheetRecuperacao = XLSX.utils.json_to_sheet(matrizRecuperacao);
+        XLSX.utils.book_append_sheet(workbook, sheetRecuperacao, 'Módulo de Recuperação');
 
         const buf = XLSX.write(workbook, { type: 'buffer', bookType: 'xlsx' });
         return new NextResponse(buf, {

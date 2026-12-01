@@ -3,8 +3,9 @@
 import { useSession, signOut } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { Download, CheckCircle, XCircle, Search, Shield, LogOut, ArrowLeft, FileText, Trash2, Filter, ChevronLeft, ChevronRight, ExternalLink, FileSpreadsheet } from 'lucide-react';
+import { Download, CheckCircle, XCircle, Search, Shield, LogOut, ArrowLeft, FileText, Trash2, Filter, ChevronLeft, ChevronRight, ExternalLink, FileSpreadsheet, RotateCcw } from 'lucide-react';
 import Link from 'next/link';
+import { calculateCourseGrade } from '@/lib/grades';
 
 interface User {
     id: string;
@@ -326,17 +327,35 @@ export default function AdminDashboard() {
                                             <p className="text-xs text-gray-500">{user.school || '-'}</p>
                                         </td>
                                         <td className="px-6 py-4">
-                                            <div className="flex flex-col gap-1">
-                                                <span className="text-xs text-gray-500">Módulo 1:</span>
-                                                {/* @ts-ignore */}
-                                                {user.quizResults?.find(q => q.moduleId === 'modulo1') ? (
-                                                    // @ts-ignore
-                                                    <span className={`text-xs font-bold ${user.quizResults.find(q => q.moduleId === 'modulo1').passed ? 'text-green-600' : 'text-red-500'}`}>
-                                                        {/* @ts-ignore */}
-                                                        {user.quizResults.find(q => q.moduleId === 'modulo1').score}% (Prova)
-                                                    </span>
-                                                ) : <span className="text-xs text-gray-400">Não realizado</span>}
-                                            </div>
+                                            {(() => {
+                                                const grade = calculateCourseGrade(user.quizResults || []);
+                                                if (grade.usedRecovery && grade.recoveryResult) {
+                                                    return (
+                                                        <div className="flex flex-col gap-1">
+                                                            <span className="inline-flex items-center gap-1 text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 w-fit">
+                                                                <RotateCcw size={10} /> Recuperação
+                                                            </span>
+                                                            <span className={`text-xs font-extrabold ${grade.passed ? 'text-emerald-600' : 'text-red-500'}`}>
+                                                                Nota Final: {grade.finalScore}% ({grade.status})
+                                                            </span>
+                                                        </div>
+                                                    );
+                                                }
+                                                return (
+                                                    <div className="flex flex-col gap-1">
+                                                        <span className="text-xs text-gray-500">
+                                                            Etapas: {grade.completedRegularModules}/4
+                                                        </span>
+                                                        {grade.finalScore !== null ? (
+                                                            <span className={`text-xs font-bold ${grade.passed ? 'text-green-600' : 'text-amber-600'}`}>
+                                                                Média Curso: {grade.finalScore}%
+                                                            </span>
+                                                        ) : (
+                                                            <span className="text-xs text-gray-400">Não realizado</span>
+                                                        )}
+                                                    </div>
+                                                );
+                                            })()}
                                         </td>
                                         <td className="px-6 py-4">
                                             <span className={`px-3 py-1 rounded-full text-xs font-bold ${user.status === 'APPROVED' ? 'bg-green-100 text-green-700' :

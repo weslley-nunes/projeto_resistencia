@@ -104,6 +104,26 @@ export default function AulasPage() {
                     </p>
                 </div>
             </header>
+
+            <div className="bg-amber-50 border border-amber-200 rounded-2xl p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-xs">
+                <div className="flex items-start gap-3">
+                    <AlertCircle className="text-amber-600 shrink-0 mt-0.5" size={22} />
+                    <div>
+                        <p className="font-extrabold text-amber-950 text-sm">
+                            Está com atividades atrasadas? O Módulo de Recuperação está aberto!
+                        </p>
+                        <p className="text-xs text-amber-800 mt-0.5">
+                            Ao concluir o Módulo de Recuperação no AVA, sua nota substitui integralmente a nota de todo o curso.
+                        </p>
+                    </div>
+                </div>
+                <Link
+                    href="/dashboard/recuperacao"
+                    className="shrink-0 px-4 py-2.5 bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs rounded-xl transition shadow-sm"
+                >
+                    Ir para Recuperação
+                </Link>
+            </div>
             
             <div className="flex gap-2 p-1 bg-gray-100/50 rounded-2xl w-full max-w-md mx-auto relative z-10">
                 <button 

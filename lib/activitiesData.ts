@@ -11,13 +11,14 @@ export interface AulaPratica {
 }
 
 export interface TrilhaModulo {
-    id: 'modulo1' | 'modulo2' | 'modulo3' | 'modulo4';
+    id: 'modulo1' | 'modulo2' | 'modulo3' | 'modulo4' | 'recuperacao';
     numero: number;
     title: string;
     subtitle: string;
     nodes: { id: string; title: string; type: string }[];
     quizTitle: string;
     finalActivityNodeId?: string;
+    isRecovery?: boolean;
 }
 
 export const AULAS_CRONOGRAMA: AulaPratica[] = [
@@ -283,3 +284,27 @@ export const TRILHAS_MODULOS: TrilhaModulo[] = [
         ]
     }
 ];
+
+export const TRILHA_RECUPERACAO: TrilhaModulo = {
+    id: 'recuperacao',
+    numero: 5,
+    title: 'Módulo de Recuperação',
+    subtitle: 'Revisão geral, atividade integradora e avaliação que substitui a nota de todo o curso',
+    quizTitle: 'Avaliação Final de Recuperação',
+    finalActivityNodeId: 'rec-prova-final',
+    isRecovery: true,
+    nodes: [
+        { id: 'rec-etapa1', title: 'Revisão Etapa 01: Direito à Memória', type: 'start' },
+        { id: 'rec-etapa2', title: 'Revisão Etapa 02: Memória e Paisagem', type: 'lesson' },
+        { id: 'rec-etapa3', title: 'Revisão Etapa 03: Educação Patrimonial', type: 'lesson' },
+        { id: 'rec-etapa4', title: 'Revisão Etapa 04: Gestão Participativa', type: 'lesson' },
+        { id: 'rec-pratica', title: 'Atividade Prática Integradora', type: 'challenge' },
+        { id: 'rec-prova-final', title: 'Avaliação Final de Recuperação', type: 'final' }
+    ]
+};
+
+export const ALL_TRILHAS_MODULOS: TrilhaModulo[] = [
+    ...TRILHAS_MODULOS,
+    TRILHA_RECUPERACAO
+];
+

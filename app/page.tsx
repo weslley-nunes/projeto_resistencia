@@ -2,14 +2,17 @@
 
 import { useState, useRef, useEffect } from 'react';
 import { motion } from 'framer-motion';
-import { signIn } from 'next-auth/react';
-import { ArrowRight, Sparkles, Trophy, Users, LayoutDashboard, MessageCircle, ChevronDown } from 'lucide-react';
+import { useSession } from 'next-auth/react';
+import { ArrowRight, Sparkles, Trophy, Users, LayoutDashboard, MessageCircle, ChevronDown, RotateCcw, ClipboardCheck, AlertCircle } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 
 export default function LandingPage() {
+  const { data: session } = useSession();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
+
+  const recoveryHref = session ? '/dashboard/recuperacao' : '/login?callbackUrl=/dashboard/recuperacao';
 
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
@@ -38,7 +41,7 @@ export default function LandingPage() {
           </div>
           <span className="text-xl font-bold tracking-tighter">Projeto Resistência</span>
         </div>
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-3 sm:gap-4">
           {/* Menu Dropdown */}
           <div className="relative" ref={menuRef}>
             <button
@@ -88,6 +91,13 @@ export default function LandingPage() {
               </div>
             )}
           </div>
+          <Link
+            href="/inscricao"
+            className="hidden sm:inline-flex items-center gap-1.5 px-5 py-2 rounded-full bg-brand-accent text-brand-secondary font-bold text-sm hover:brightness-105 transition shadow-lg shadow-brand-accent/20"
+          >
+            <ClipboardCheck size={16} />
+            Inscreva-se
+          </Link>
           <button
             onClick={() => window.location.href = '/login'}
             className="px-6 py-2 rounded-full bg-brand-primary text-white font-bold hover:bg-brand-primary/90 transition shadow-lg shadow-brand-primary/20"
@@ -97,6 +107,48 @@ export default function LandingPage() {
         </div>
       </nav>
 
+      {/* Recovery Announcement Banner */}
+      <div className="max-w-7xl mx-auto px-6 pt-2">
+        <motion.div
+          initial={{ opacity: 0, y: -12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5 }}
+          className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-amber-500/20 via-brand-accent/15 to-brand-primary/30 border border-brand-accent/40 p-4 sm:p-5 backdrop-blur-md shadow-xl"
+        >
+          <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+            <div className="flex items-start gap-3.5">
+              <div className="w-11 h-11 rounded-xl bg-brand-accent text-brand-secondary flex items-center justify-center shrink-0 shadow-md">
+                <RotateCcw size={22} />
+              </div>
+              <div>
+                <div className="flex flex-wrap items-center gap-2 mb-1">
+                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-brand-accent text-brand-secondary text-[11px] font-black uppercase tracking-wider">
+                    <AlertCircle size={12} /> Aviso aos Cursistas
+                  </span>
+                  <span className="text-xs font-bold text-amber-200 uppercase tracking-wider">
+                    Módulo de Recuperação Aberto
+                  </span>
+                </div>
+                <h2 className="text-base sm:text-lg font-extrabold text-white leading-snug">
+                  Está com atividades atrasadas? Você pode realizar a recuperação no AVA!
+                </h2>
+                <p className="text-xs sm:text-sm text-gray-200 mt-0.5 leading-relaxed">
+                  Cursistas com atividades ou etapas em atraso podem concluir o <strong className="text-brand-accent">Módulo de Recuperação</strong> dentro do Ambiente Virtual de Aprendizagem — a nota obtida na recuperação substitui a nota de todo o curso.
+                </p>
+              </div>
+            </div>
+
+            <Link
+              href={recoveryHref}
+              className="w-full md:w-auto shrink-0 px-6 py-3 rounded-xl bg-brand-accent text-brand-secondary font-black text-sm hover:brightness-105 transition shadow-lg shadow-brand-accent/20 flex items-center justify-center gap-2 group"
+            >
+              Realizar Recuperação
+              <ArrowRight size={16} className="group-hover:translate-x-1 transition-transform" />
+            </Link>
+          </div>
+        </motion.div>
+      </div>
+
       {/* Hero Section */}
       <main className="max-w-7xl mx-auto px-6 py-12 md:py-20 flex flex-col md:flex-row items-center gap-12">
         <motion.div
@@ -105,9 +157,15 @@ export default function LandingPage() {
           transition={{ duration: 0.8 }}
           className="flex-1 space-y-6"
         >
-          <div className="inline-flex items-center gap-2 px-4 py-1 rounded-full bg-brand-primary/20 border border-brand-primary/30 text-brand-accent text-sm font-medium">
-            <Sparkles size={16} />
-            <span>Educação Patrimonial Gamificada</span>
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="inline-flex items-center gap-2 px-4 py-1 rounded-full bg-brand-primary/20 border border-brand-primary/30 text-brand-accent text-sm font-medium">
+              <Sparkles size={16} />
+              <span>Educação Patrimonial Gamificada</span>
+            </div>
+            <div className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-xs font-bold uppercase tracking-wider">
+              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+              <span>Nova Temporada • Inscrições Abertas</span>
+            </div>
           </div>
 
           <h1 className="text-4xl md:text-6xl font-bold leading-tight">
@@ -123,6 +181,14 @@ export default function LandingPage() {
           </p>
 
           <div className="flex flex-col sm:flex-row gap-4 pt-4">
+            <Link
+              href="/inscricao"
+              className="px-8 py-4 rounded-full bg-brand-accent text-brand-secondary font-extrabold text-lg hover:brightness-105 transition shadow-lg shadow-brand-accent/25 flex items-center justify-center gap-2 group"
+            >
+              <ClipboardCheck size={20} />
+              Realize sua Inscrição
+              <ArrowRight className="group-hover:translate-x-1 transition-transform" />
+            </Link>
             <button
               onClick={() => window.location.href = '/login'}
               className="px-8 py-4 rounded-full bg-brand-primary text-white font-bold text-lg hover:bg-brand-primary/90 transition shadow-lg shadow-brand-primary/25 flex items-center justify-center gap-2 group"
@@ -130,13 +196,10 @@ export default function LandingPage() {
               Entrar no Ambiente
               <ArrowRight className="group-hover:translate-x-1 transition-transform" />
             </button>
-            <button 
-              onClick={() => window.location.href = '/inscricao'}
-              className="px-8 py-4 rounded-full bg-white/5 border border-white/10 text-white/60 text-sm font-medium hover:bg-white/10 hover:text-white transition backdrop-blur-sm flex items-center justify-center w-full sm:w-auto"
-            >
-              Já se inscreveu? Veja seu status
-            </button>
           </div>
+          <p className="text-xs text-emerald-300/90 font-medium">
+            ✨ Inscrições reabertas para a <strong>Nova Temporada da Formação</strong>. Garanta sua vaga!
+          </p>
         </motion.div>
 
         <motion.div
@@ -247,19 +310,34 @@ export default function LandingPage() {
             </div>
 
             {/* Card 2 - Selection Process */}
-            <div className="bg-white p-8 rounded-3xl shadow-sm border border-gray-100 hover:shadow-md transition">
-              <div className="w-12 h-12 bg-green-100 text-green-600 rounded-xl flex items-center justify-center mb-6">
-                <Users size={24} />
+            <div className="bg-white p-8 rounded-3xl shadow-sm border border-gray-100 hover:shadow-md transition flex flex-col justify-between gap-5">
+              <div>
+                <div className="flex items-center justify-between gap-2 mb-6">
+                  <div className="w-12 h-12 bg-green-100 text-green-600 rounded-xl flex items-center justify-center">
+                    <Users size={24} />
+                  </div>
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-extrabold">
+                    <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                    Nova Temporada Aberta
+                  </span>
+                </div>
+                <h3 className="text-xl font-bold mb-3">Processo Seletivo</h3>
+                <p className="text-gray-600 mb-4 text-sm">
+                  Inscrição e matrícula para a nova temporada da formação, voltada para professores da rede pública estadual dos municípios:
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  {['Arraias', 'Aurora', 'Lavandeira', 'Combinado', 'Novo Alegre', 'Paranã'].map(city => (
+                    <span key={city} className="px-3 py-1 bg-brand-primary/10 text-brand-secondary font-medium text-xs rounded-full border border-brand-primary/20">{city}</span>
+                  ))}
+                </div>
               </div>
-              <h3 className="text-xl font-bold mb-3">Processo Seletivo</h3>
-              <p className="text-gray-600 mb-4 text-sm">
-                Inscrição e matrícula para professores da rede pública estadual dos municípios:
-              </p>
-              <div className="flex flex-wrap gap-2">
-                {['Arraias', 'Aurora', 'Lavandeira', 'Combinado', 'Novo Alegre', 'Paranã'].map(city => (
-                  <span key={city} className="px-3 py-1 bg-brand-primary/10 text-brand-secondary font-medium text-xs rounded-full border border-brand-primary/20">{city}</span>
-                ))}
-              </div>
+              <Link
+                href="/inscricao"
+                className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-brand-primary text-white font-bold text-sm hover:bg-brand-primary/90 transition shadow-sm"
+              >
+                Realize sua Inscrição
+                <ArrowRight size={16} />
+              </Link>
             </div>
 
             {/* Card 3 */}

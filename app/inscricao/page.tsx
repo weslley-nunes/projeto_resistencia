@@ -101,7 +101,7 @@ export default function RegistrationPage() {
                     </div>
                     <h2 className="text-3xl font-bold text-brand-secondary mb-4 font-sans">Inscrição Confirmada!</h2>
                     <p className="text-stone-600 mb-8 leading-relaxed">
-                        Recebemos seus dados com sucesso. A coordenação do projeto entrará em contato em breve para os próximos passos.
+                        Recebemos sua inscrição para a <strong>Nova Temporada da Formação</strong> com sucesso. A coordenação do Projeto Resistência entrará em contato em breve para os próximos passos.
                     </p>
                     <Link
                         href="/"
@@ -118,14 +118,20 @@ export default function RegistrationPage() {
         <div className="min-h-screen bg-[#FDFBF7] font-sans selection:bg-brand-primary/20">
             {/* Header */}
             <nav className="bg-brand-secondary text-white sticky top-0 z-50 backdrop-blur-md bg-opacity-95 shadow-md">
-                <div className="max-w-5xl mx-auto px-6 py-4 flex items-center gap-4">
-                    <Link href="/" className="p-2 hover:bg-white/10 rounded-full transition-colors">
-                        <ArrowLeft size={24} />
-                    </Link>
-                    <div>
-                        <h1 className="font-bold text-xl tracking-tight">Projeto Resistência</h1>
-                        <p className="text-xs text-brand-accent/80 font-medium tracking-wide layer-blur">EDITAL 001/2026</p>
+                <div className="max-w-5xl mx-auto px-6 py-4 flex items-center justify-between gap-4">
+                    <div className="flex items-center gap-4">
+                        <Link href="/" className="p-2 hover:bg-white/10 rounded-full transition-colors">
+                            <ArrowLeft size={24} />
+                        </Link>
+                        <div>
+                            <h1 className="font-bold text-xl tracking-tight">Projeto Resistência</h1>
+                            <p className="text-xs text-brand-accent font-semibold tracking-wide">NOVA TEMPORADA DA FORMAÇÃO • INSCRIÇÕES ABERTAS</p>
+                        </div>
                     </div>
+                    <span className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-xs font-bold">
+                        <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+                        Inscrições Ativas
+                    </span>
                 </div>
             </nav>
 
@@ -138,9 +144,13 @@ export default function RegistrationPage() {
                 >
                     {/* Form Header */}
                     <div className="bg-gradient-to-br from-stone-50 to-white p-10 border-b border-stone-100">
-                        <h1 className="text-3xl font-extrabold text-brand-secondary mb-3 tracking-tight">Ficha de Inscrição</h1>
+                        <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-extrabold uppercase tracking-wider mb-4">
+                            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                            Nova Temporada da Formação • Inscrições Abertas
+                        </div>
+                        <h1 className="text-3xl font-extrabold text-brand-secondary mb-3 tracking-tight">Realize sua Inscrição</h1>
                         <p className="text-stone-600 max-w-2xl text-lg leading-relaxed">
-                            Preencha o formulário para participar da seleção. Certifique-se de ter seus documentos digitalizados.
+                            Preencha o formulário abaixo para participar da <strong>nova temporada da formação de 225h</strong> do Projeto Resistência. Certifique-se de ter seus documentos digitalizados em PDF.
                         </p>
                     </div>
 

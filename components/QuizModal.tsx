@@ -9,9 +9,19 @@ interface QuizModalProps {
     questions: QuizQuestion[];
     onClose: () => void;
     onComplete: (score: number, passed: boolean) => void;
+    title?: string;
+    questionCount?: number;
+    resultNotice?: string;
 }
 
-export default function QuizModal({ questions, onClose, onComplete }: QuizModalProps) {
+export default function QuizModal({
+    questions,
+    onClose,
+    onComplete,
+    title = 'Prova Final',
+    questionCount = 8,
+    resultNotice,
+}: QuizModalProps) {
     const [activeQuestions, setActiveQuestions] = useState<QuizQuestion[]>([]);
     const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
     const [selectedOption, setSelectedOption] = useState<number | null>(null);
@@ -19,13 +29,12 @@ export default function QuizModal({ questions, onClose, onComplete }: QuizModalP
     const [score, setScore] = useState(0);
     const [showResults, setShowResults] = useState(false);
 
-    // Initialize Quiz: Shuffle questions and options
+    // Initialize Quiz: Shuffle questions and limit to questionCount
     useEffect(() => {
         const shuffled = [...questions].sort(() => 0.5 - Math.random());
-        // Limit to 8 questions or length
-        const selected = shuffled.slice(0, 8);
+        const selected = shuffled.slice(0, questionCount);
         setActiveQuestions(selected);
-    }, [questions]);
+    }, [questions, questionCount]);
 
     const handleAnswer = (optionIndex: number) => {
         if (isAnswered) return;
@@ -90,7 +99,7 @@ export default function QuizModal({ questions, onClose, onComplete }: QuizModalP
                         <div className="bg-brand-secondary p-6 text-white flex justify-between items-center">
                             <h2 className="text-xl font-bold flex items-center gap-2">
                                 <Trophy className="text-brand-accent" />
-                                Prova Final: Questão {currentQuestionIndex + 1}/{activeQuestions.length}
+                                {title}: Questão {currentQuestionIndex + 1}/{activeQuestions.length}
                             </h2>
                             <button onClick={onClose} className="text-white/60 hover:text-white">Cancelar</button>
                         </div>
@@ -185,11 +194,17 @@ export default function QuizModal({ questions, onClose, onComplete }: QuizModalP
                             {score / activeQuestions.length >= 0.5 ? "Parabéns!" : "Tente Novamente"}
                         </h2>
 
-                        <p className="text-gray-500 text-lg mb-8">
-                            Você acertou <strong className="text-brand-secondary">{score}</strong> de <strong className="text-brand-secondary">{activeQuestions.length}</strong> questões.
+                        <p className="text-gray-500 text-lg mb-3">
+                            Você acertou <strong className="text-brand-secondary">{score}</strong> de <strong className="text-brand-secondary">{activeQuestions.length}</strong> questões ({Math.round((score / activeQuestions.length) * 100)}%).
                         </p>
 
-                        <div className="flex gap-4">
+                        {resultNotice && (
+                            <p className="text-sm text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 mb-6 max-w-md">
+                                {resultNotice}
+                            </p>
+                        )}
+
+                        <div className="flex gap-4 mt-2">
                             {score / activeQuestions.length < 0.5 && (
                                 <button
                                     onClick={onClose}
@@ -202,7 +217,7 @@ export default function QuizModal({ questions, onClose, onComplete }: QuizModalP
                                 onClick={handleCloseResults}
                                 className="px-8 py-3 bg-brand-primary text-white font-bold rounded-xl hover:bg-brand-primary/90 transition shadow-xl"
                             >
-                                {score / activeQuestions.length >= 0.5 ? "Resgatar Recompensas" : "Sair"}
+                                {score / activeQuestions.length >= 0.5 ? "Confirmar e Salvar Nota" : "Registrar e Sair"}
                             </button>
                         </div>
                     </div>

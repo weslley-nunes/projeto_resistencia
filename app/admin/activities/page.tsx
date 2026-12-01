@@ -7,11 +7,12 @@ import {
     ArrowLeft, LogOut, Shield, Search, FileText, CheckCircle2, 
     XCircle, Download, ExternalLink, Video, Clock, Filter, 
     FileSpreadsheet, Users, BookOpen, Map as MapIcon, Check, Eye, X, 
-    ChevronRight, Sparkles, Layers, Award
+    ChevronRight, Sparkles, Layers, Award, RotateCcw
 } from 'lucide-react';
 import Link from 'next/link';
 import { motion, AnimatePresence } from 'framer-motion';
-import { AULAS_CRONOGRAMA, TRILHAS_MODULOS, AulaPratica, TrilhaModulo } from '@/lib/activitiesData';
+import { AULAS_CRONOGRAMA, TRILHAS_MODULOS, ALL_TRILHAS_MODULOS, AulaPratica, TrilhaModulo } from '@/lib/activitiesData';
+import { calculateCourseGrade, RECOVERY_CLASS_ID, RECOVERY_MODULE_ID } from '@/lib/grades';
 
 interface Student {
     id: string;
@@ -66,7 +67,7 @@ export default function AdminActivitiesPage() {
     const [mainTab, setMainTab] = useState<'aulas' | 'trilhas' | 'matriz'>('aulas');
     const [aulasModuleTab, setAulasModuleTab] = useState<'mod1' | 'mod2'>('mod1');
     const [selectedClassId, setSelectedClassId] = useState<string>('m1-1');
-    const [selectedTrilhaId, setSelectedTrilhaId] = useState<'modulo1' | 'modulo2' | 'modulo3' | 'modulo4'>('modulo1');
+    const [selectedTrilhaId, setSelectedTrilhaId] = useState<'modulo1' | 'modulo2' | 'modulo3' | 'modulo4' | 'recuperacao'>('modulo1');
 
     // Filters
     const [searchTerm, setSearchTerm] = useState('');
@@ -135,7 +136,19 @@ export default function AdminActivitiesPage() {
         const map = new Map<string, QuizRecord>();
         quizResults.forEach(q => {
             const key = `${q.userId}_${q.moduleId}`;
-            if (!map.has(key)) map.set(key, q);
+            const existing = map.get(key);
+            if (!existing || q.score > existing.score) {
+                map.set(key, q);
+            }
+        });
+        return map;
+    }, [quizResults]);
+
+    const quizzesByUser = useMemo(() => {
+        const map = new Map<string, QuizRecord[]>();
+        quizResults.forEach(q => {
+            if (!map.has(q.userId)) map.set(q.userId, []);
+            map.get(q.userId)!.push(q);
         });
         return map;
     }, [quizResults]);
@@ -156,7 +169,7 @@ export default function AdminActivitiesPage() {
 
     // Current selected trilha info
     const currentTrilha = useMemo(() => {
-        return TRILHAS_MODULOS.find(t => t.id === selectedTrilhaId) || TRILHAS_MODULOS[0];
+        return ALL_TRILHAS_MODULOS.find(t => t.id === selectedTrilhaId) || TRILHAS_MODULOS[0];
     }, [selectedTrilhaId]);
 
     // Stats for current aula
@@ -185,13 +198,15 @@ export default function AdminActivitiesPage() {
         students.forEach(s => {
             const nodesSet = progressByUserAndModule.get(`${s.id}_${currentTrilha.id}`);
             const count = nodesSet?.size || 0;
-            if (count >= totalNodes) {
+            const quiz = quizByUserAndModule.get(`${s.id}_${currentTrilha.id}`);
+            const isComplete = currentTrilha.isRecovery ? Boolean(quiz) : count >= totalNodes;
+
+            if (isComplete) {
                 completedTrailCount++;
             } else if (count > 0) {
                 inProgressCount++;
             }
 
-            const quiz = quizByUserAndModule.get(`${s.id}_${currentTrilha.id}`);
             if (quiz) {
                 if (quiz.passed) quizPassedCount++;
                 else quizFailedCount++;
@@ -230,8 +245,8 @@ export default function AdminActivitiesPage() {
         return students.filter(student => {
             const nodesSet = progressByUserAndModule.get(`${student.id}_${currentTrilha.id}`);
             const count = nodesSet?.size || 0;
-            const isComplete = count >= currentTrilha.nodes.length;
             const quiz = quizByUserAndModule.get(`${student.id}_${currentTrilha.id}`);
+            const isComplete = currentTrilha.isRecovery ? Boolean(quiz) : count >= currentTrilha.nodes.length;
 
             if (statusFilter === 'SUBMITTED' && !isComplete) return false;
             if (statusFilter === 'PENDING' && isComplete) return false;
@@ -328,7 +343,7 @@ export default function AdminActivitiesPage() {
                             }`}
                         >
                             <MapIcon size={18} />
-                            Trilhas de Aprendizagem ({TRILHAS_MODULOS.length})
+                            Trilhas & Recuperação ({ALL_TRILHAS_MODULOS.length})
                         </button>
 
                         <button
@@ -684,13 +699,19 @@ export default function AdminActivitiesPage() {
                 {mainTab === 'trilhas' && (
                     <div className="space-y-6">
                         {/* Trails Selector Buttons */}
-                        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
-                            {TRILHAS_MODULOS.map(trilha => {
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+                            {ALL_TRILHAS_MODULOS.map(trilha => {
                                 const isSelected = selectedTrilhaId === trilha.id;
+                                const isRecovery = Boolean(trilha.isRecovery);
                                 let completedCount = 0;
                                 students.forEach(s => {
-                                    const nodesSet = progressByUserAndModule.get(`${s.id}_${trilha.id}`);
-                                    if ((nodesSet?.size || 0) >= trilha.nodes.length) completedCount++;
+                                    if (isRecovery) {
+                                        const quiz = quizByUserAndModule.get(`${s.id}_${trilha.id}`);
+                                        if (quiz) completedCount++;
+                                    } else {
+                                        const nodesSet = progressByUserAndModule.get(`${s.id}_${trilha.id}`);
+                                        if ((nodesSet?.size || 0) >= trilha.nodes.length) completedCount++;
+                                    }
                                 });
                                 const rate = students.length > 0 ? Math.round((completedCount / students.length) * 100) : 0;
 
@@ -700,35 +721,47 @@ export default function AdminActivitiesPage() {
                                         onClick={() => setSelectedTrilhaId(trilha.id)}
                                         className={`p-5 rounded-3xl text-left border transition-all flex flex-col justify-between ${
                                             isSelected
-                                                ? 'bg-brand-secondary text-white border-brand-secondary shadow-lg scale-102 ring-2 ring-brand-secondary/20'
-                                                : 'bg-white text-gray-700 border-gray-100 hover:border-brand-primary/40 hover:bg-gray-50/80 shadow-xs'
+                                                ? isRecovery
+                                                    ? 'bg-amber-600 text-white border-amber-600 shadow-lg scale-102 ring-2 ring-amber-500/30'
+                                                    : 'bg-brand-secondary text-white border-brand-secondary shadow-lg scale-102 ring-2 ring-brand-secondary/20'
+                                                : isRecovery
+                                                    ? 'bg-amber-50/70 text-amber-950 border-amber-200 hover:border-amber-400 hover:bg-amber-50 shadow-xs'
+                                                    : 'bg-white text-gray-700 border-gray-100 hover:border-brand-primary/40 hover:bg-gray-50/80 shadow-xs'
                                         }`}
                                     >
                                         <div>
                                             <div className="flex justify-between items-center mb-2">
                                                 <span className={`text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-md ${
-                                                    isSelected ? 'bg-white/20 text-white' : 'bg-gray-100 text-gray-500'
+                                                    isSelected
+                                                        ? 'bg-white/20 text-white'
+                                                        : isRecovery
+                                                            ? 'bg-amber-200/80 text-amber-900'
+                                                            : 'bg-gray-100 text-gray-500'
                                                 }`}>
-                                                    Etapa 0{trilha.numero}
+                                                    {isRecovery ? 'Recuperação' : `Etapa 0${trilha.numero}`}
                                                 </span>
-                                                <span className={`text-xs font-bold ${isSelected ? 'text-white' : 'text-brand-primary'}`}>
-                                                    {completedCount}/{students.length} concluintes
+                                                <span className={`text-xs font-bold ${
+                                                    isSelected ? 'text-white' : isRecovery ? 'text-amber-700' : 'text-brand-primary'
+                                                }`}>
+                                                    {completedCount}/{students.length} {isRecovery ? 'realizaram' : 'concluintes'}
                                                 </span>
                                             </div>
                                             <h3 className="font-bold text-base leading-tight mb-1">{trilha.title}</h3>
-                                            <p className={`text-xs line-clamp-2 ${isSelected ? 'text-white/80' : 'text-gray-400'}`}>
+                                            <p className={`text-xs line-clamp-2 ${
+                                                isSelected ? 'text-white/80' : isRecovery ? 'text-amber-800/80' : 'text-gray-400'
+                                            }`}>
                                                 {trilha.subtitle}
                                             </p>
                                         </div>
 
                                         <div className="mt-4 pt-3 border-t border-white/10 w-full">
                                             <div className="flex justify-between text-[11px] font-semibold mb-1">
-                                                <span>Conclusão geral</span>
+                                                <span>{isRecovery ? 'Adesão' : 'Conclusão geral'}</span>
                                                 <span>{rate}%</span>
                                             </div>
                                             <div className="w-full bg-black/10 rounded-full h-1.5 overflow-hidden">
                                                 <div 
-                                                    className="h-full bg-green-400 rounded-full transition-all duration-500"
+                                                    className={`h-full rounded-full transition-all duration-500 ${isRecovery ? 'bg-amber-300' : 'bg-green-400'}`}
                                                     style={{ width: `${rate}%` }}
                                                 />
                                             </div>
@@ -742,8 +775,14 @@ export default function AdminActivitiesPage() {
                         <div className="bg-white rounded-3xl p-6 md:p-8 border border-gray-100 shadow-sm space-y-6">
                             <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6 pb-6 border-b border-gray-100">
                                 <div>
-                                    <span className="px-2.5 py-1 bg-brand-primary/10 text-brand-primary font-bold text-xs rounded-lg uppercase">
-                                        Trilha Educacional • Etapa 0{currentTrilha.numero}
+                                    <span className={`px-2.5 py-1 font-bold text-xs rounded-lg uppercase ${
+                                        currentTrilha.isRecovery
+                                            ? 'bg-amber-100 text-amber-800'
+                                            : 'bg-brand-primary/10 text-brand-primary'
+                                    }`}>
+                                        {currentTrilha.isRecovery
+                                            ? 'Módulo Especial • Substitui a Nota do Curso'
+                                            : `Trilha Educacional • Etapa 0${currentTrilha.numero}`}
                                     </span>
                                     <h2 className="text-2xl font-black text-brand-secondary mt-1">
                                         {currentTrilha.title}
@@ -1049,6 +1088,12 @@ export default function AdminActivitiesPage() {
                                                 Trilha {t.numero}
                                             </th>
                                         ))}
+                                        <th className="px-3 py-3 text-center min-w-[110px] bg-amber-50 text-amber-800" title="Módulo de Recuperação (Prova e Prática)">
+                                            Recuperação
+                                        </th>
+                                        <th className="px-3 py-3 text-center min-w-[120px] bg-emerald-50 text-emerald-900" title="Nota Final Efetiva do Curso (Substituída pela Recuperação se realizada)">
+                                            Nota Final
+                                        </th>
                                     </tr>
                                 </thead>
                                 <tbody className="divide-y divide-gray-100">
@@ -1066,6 +1111,9 @@ export default function AdminActivitiesPage() {
                                             AULAS_CRONOGRAMA.forEach(a => {
                                                 if (submissionsByClassAndUser.has(`${a.id}_${student.id}`)) totalEntregas++;
                                             });
+                                            const studentQuizzes = quizzesByUser.get(student.id) || [];
+                                            const courseGrade = calculateCourseGrade(studentQuizzes);
+                                            const recPracticeSub = submissionsByClassAndUser.get(`${RECOVERY_CLASS_ID}_${student.id}`);
 
                                             return (
                                                 <tr key={student.id} className="hover:bg-gray-50 transition">
@@ -1108,7 +1156,13 @@ export default function AdminActivitiesPage() {
                                                                         {count}/{t.nodes.length}
                                                                     </span>
                                                                     {quiz && (
-                                                                        <span className={`text-[9px] font-bold px-1 rounded ${quiz.passed ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>
+                                                                        <span className={`text-[9px] font-bold px-1 rounded ${
+                                                                            courseGrade.usedRecovery
+                                                                                ? 'bg-gray-100 text-gray-400 line-through'
+                                                                                : quiz.passed
+                                                                                    ? 'bg-green-100 text-green-800'
+                                                                                    : 'bg-red-100 text-red-800'
+                                                                        }`}>
                                                                             {quiz.score}%
                                                                         </span>
                                                                     )}
@@ -1116,6 +1170,55 @@ export default function AdminActivitiesPage() {
                                                             </td>
                                                         );
                                                     })}
+
+                                                    {/* Recovery Column */}
+                                                    <td className="px-3 py-3 text-center bg-amber-50/40">
+                                                        <div className="flex flex-col items-center gap-1">
+                                                            {courseGrade.recoveryResult ? (
+                                                                <span className={`text-[10px] font-extrabold px-1.5 py-0.5 rounded ${
+                                                                    courseGrade.recoveryResult.passed
+                                                                        ? 'bg-amber-200 text-amber-950'
+                                                                        : 'bg-red-100 text-red-800'
+                                                                }`}>
+                                                                    Prova: {courseGrade.recoveryResult.score}%
+                                                                </span>
+                                                            ) : (
+                                                                <span className="text-[10px] text-gray-300">-</span>
+                                                            )}
+                                                            {recPracticeSub && (
+                                                                <button
+                                                                    onClick={() => setInspectedSubmission({
+                                                                        student,
+                                                                        submission: recPracticeSub,
+                                                                        activityTitle: 'Atividade Prática Integradora de Recuperação'
+                                                                    })}
+                                                                    className="text-[9px] font-bold text-amber-800 bg-amber-100 hover:bg-amber-200 px-1.5 py-0.5 rounded transition"
+                                                                >
+                                                                    Ver Prática
+                                                                </button>
+                                                            )}
+                                                        </div>
+                                                    </td>
+
+                                                    {/* Effective Final Course Grade Column */}
+                                                    <td className="px-3 py-3 text-center bg-emerald-50/30">
+                                                        <div className="flex flex-col items-center gap-0.5">
+                                                            <span className={`text-xs font-black ${
+                                                                courseGrade.status === 'APROVADO'
+                                                                    ? 'text-emerald-700'
+                                                                    : courseGrade.status === 'REPROVADO'
+                                                                        ? 'text-red-600'
+                                                                        : 'text-gray-400'
+                                                            }`}>
+                                                                {courseGrade.finalScore !== null ? `${courseGrade.finalScore}%` : '-'}
+                                                            </span>
+                                                            {courseGrade.usedRecovery && (
+                                                                <span className="inline-flex items-center gap-0.5 text-[9px] font-extrabold bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded-full">
+                                                                    <RotateCcw size={8} /> REC
+                                                                </span>
+                                                            )}
+                                                        </div>
+                                                    </td>
                                                 </tr>
                                             );
                                         })}
