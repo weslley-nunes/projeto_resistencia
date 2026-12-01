@@ -51,6 +51,7 @@ export default function RegistrationPage() {
             Object.entries(formData).forEach(([key, value]) => {
                 if (value) data.append(key, value);
             });
+            data.append('edition', 'ETAPA_2');
 
             const res = await fetch('/api/registration', {
                 method: 'POST',
@@ -101,7 +102,7 @@ export default function RegistrationPage() {
                     </div>
                     <h2 className="text-3xl font-bold text-brand-secondary mb-4 font-sans">Inscrição Confirmada!</h2>
                     <p className="text-stone-600 mb-8 leading-relaxed">
-                        Recebemos sua inscrição para a <strong>Nova Temporada da Formação</strong> com sucesso. A coordenação do Projeto Resistência entrará em contato em breve para os próximos passos.
+                        Recebemos seus dados com sucesso. A coordenação do projeto entrará em contato em breve para os próximos passos.
                     </p>
                     <Link
                         href="/"
@@ -118,20 +119,14 @@ export default function RegistrationPage() {
         <div className="min-h-screen bg-[#FDFBF7] font-sans selection:bg-brand-primary/20">
             {/* Header */}
             <nav className="bg-brand-secondary text-white sticky top-0 z-50 backdrop-blur-md bg-opacity-95 shadow-md">
-                <div className="max-w-5xl mx-auto px-6 py-4 flex items-center justify-between gap-4">
-                    <div className="flex items-center gap-4">
-                        <Link href="/" className="p-2 hover:bg-white/10 rounded-full transition-colors">
-                            <ArrowLeft size={24} />
-                        </Link>
-                        <div>
-                            <h1 className="font-bold text-xl tracking-tight">Projeto Resistência</h1>
-                            <p className="text-xs text-brand-accent font-semibold tracking-wide">NOVA TEMPORADA DA FORMAÇÃO • INSCRIÇÕES ABERTAS</p>
-                        </div>
+                <div className="max-w-5xl mx-auto px-6 py-4 flex items-center gap-4">
+                    <Link href="/" className="p-2 hover:bg-white/10 rounded-full transition-colors">
+                        <ArrowLeft size={24} />
+                    </Link>
+                    <div>
+                        <h1 className="font-bold text-xl tracking-tight">Projeto Resistência — Versão II</h1>
+                        <p className="text-xs text-brand-accent/80 font-medium tracking-wide layer-blur">INSCRIÇÕES ABERTAS • ETAPA II (2026)</p>
                     </div>
-                    <span className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-xs font-bold">
-                        <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-                        Inscrições Ativas
-                    </span>
                 </div>
             </nav>
 
@@ -144,13 +139,12 @@ export default function RegistrationPage() {
                 >
                     {/* Form Header */}
                     <div className="bg-gradient-to-br from-stone-50 to-white p-10 border-b border-stone-100">
-                        <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-extrabold uppercase tracking-wider mb-4">
-                            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                            Nova Temporada da Formação • Inscrições Abertas
+                        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-brand-primary/10 text-brand-primary text-xs font-extrabold uppercase tracking-wider mb-4">
+                            Versão II • Etapa II Aberta
                         </div>
-                        <h1 className="text-3xl font-extrabold text-brand-secondary mb-3 tracking-tight">Realize sua Inscrição</h1>
+                        <h1 className="text-3xl font-extrabold text-brand-secondary mb-3 tracking-tight">Ficha de Inscrição — Etapa II</h1>
                         <p className="text-stone-600 max-w-2xl text-lg leading-relaxed">
-                            Preencha o formulário abaixo para participar da <strong>nova temporada da formação de 225h</strong> do Projeto Resistência. Certifique-se de ter seus documentos digitalizados em PDF.
+                            Inscrições reabertas para a <strong>Versão II</strong> do Projeto Resistência! Preencha o formulário abaixo para participar da nova turma (Etapa II). Certifique-se de ter seus documentos digitalizados.
                         </p>
                     </div>
 

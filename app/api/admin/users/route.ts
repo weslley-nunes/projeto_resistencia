@@ -21,6 +21,7 @@ export async function GET() {
                 email: true,
                 role: true,
                 status: true,
+                edition: true,
                 school: true,
                 city: true,
                 jobTitle: true,
@@ -48,6 +49,7 @@ export async function GET() {
             email: reg.email,
             role: 'STUDENT', // Default role
             status: 'PENDING', // Default status for display
+            edition: reg.edition || 'ETAPA_1',
             school: reg.school,
             city: reg.city,
             jobTitle: reg.jobTitle,
@@ -115,6 +117,7 @@ export async function PATCH(request: Request) {
                     // cpf: registration.cpf, // Add to schema if needed, strictly
                     role: role || 'STUDENT',
                     status: status || 'APPROVED',
+                    edition: registration.edition || 'ETAPA_2',
                     school: registration.school,
                     city: registration.city,
                     jobTitle: registration.jobTitle,

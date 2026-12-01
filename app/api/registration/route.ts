@@ -42,6 +42,7 @@ export async function POST(req: Request) {
         const educationLevel = formData.get('educationLevel') as string;
         const trainingArea = formData.get('trainingArea') as string;
         const quotaType = formData.get('quotaType') as string;
+        const edition = (formData.get('edition') as string) || 'ETAPA_2';
         const file = formData.get('file') as File;
 
         // Basic validation
@@ -105,6 +106,7 @@ export async function POST(req: Request) {
                     school, jobTitle, teachingTime,
                     educationLevel, trainingArea,
                     quotaType,
+                    edition,
                     fileUrl
                 }
             });

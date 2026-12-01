@@ -13,6 +13,7 @@ interface User {
     email: string | null;
     role: string;
     status: string;
+    edition?: string;
     school: string | null;
     city: string | null;
     image: string | null;
@@ -38,6 +39,7 @@ export default function AdminDashboard() {
     // Filters
     const [cityFilter, setCityFilter] = useState('');
     const [schoolFilter, setSchoolFilter] = useState('');
+    const [editionFilter, setEditionFilter] = useState('');
 
     // Pagination
     const [currentPage, setCurrentPage] = useState(1);
@@ -143,7 +145,9 @@ export default function AdminDashboard() {
 
         const matchesSchool = schoolFilter ? user.school?.toLowerCase().includes(schoolFilter.toLowerCase()) : true;
 
-        return matchesSearch && matchesCity && matchesSchool;
+        const matchesEdition = editionFilter ? (user.edition || 'ETAPA_1') === editionFilter : true;
+
+        return matchesSearch && matchesCity && matchesSchool && matchesEdition;
     });
 
     // Pagination Logic
@@ -155,7 +159,7 @@ export default function AdminDashboard() {
     // Reset to page 1 when filters change
     useEffect(() => {
         setCurrentPage(1);
-    }, [searchTerm, cityFilter, schoolFilter, itemsPerPage]);
+    }, [searchTerm, cityFilter, schoolFilter, editionFilter, itemsPerPage]);
 
     // Unique Cities for Dropdown
     const cities = Array.from(new Set(users.map(u => u.city).filter(Boolean)));
@@ -228,10 +232,18 @@ export default function AdminDashboard() {
                 </div>
 
                 {/* Stats Cards */}
-                <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+                <div className="grid grid-cols-1 md:grid-cols-5 gap-6">
                     <div className="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm">
                         <p className="text-sm text-gray-500 mb-1">Inscritos</p>
                         <p className="text-3xl font-bold text-brand-secondary">{users.length}</p>
+                    </div>
+                    <div
+                        onClick={() => setEditionFilter(editionFilter === 'ETAPA_2' ? '' : 'ETAPA_2')}
+                        className={`p-6 rounded-2xl border-2 shadow-sm cursor-pointer transition ${editionFilter === 'ETAPA_2' ? 'bg-amber-50 border-amber-500' : 'bg-gradient-to-br from-amber-50 to-orange-50 border-amber-300 hover:border-amber-500'}`}
+                        title="Clique para filtrar novos cursistas da Etapa II"
+                    >
+                        <p className="text-xs font-extrabold uppercase tracking-wider text-amber-700 mb-1">Novos • Etapa II</p>
+                        <p className="text-3xl font-bold text-amber-600">{users.filter(u => u.edition === 'ETAPA_2').length}</p>
                     </div>
                     <div className="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm">
                         <p className="text-sm text-gray-500 mb-1">Pendentes</p>
@@ -243,8 +255,8 @@ export default function AdminDashboard() {
                     </div>
                     <Link href="/admin/activities" className="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm hover:border-brand-primary/50 transition block">
                         <p className="text-sm text-gray-500 mb-1">Controle Pedagógico</p>
-                        <p className="text-2xl font-bold text-blue-600 flex items-center gap-1">
-                            Atividades & Trilhas <ExternalLink size={20} />
+                        <p className="text-xl font-bold text-blue-600 flex items-center gap-1">
+                            Atividades & Trilhas <ExternalLink size={18} />
                         </p>
                     </Link>
                 </div>
@@ -290,6 +302,18 @@ export default function AdminDashboard() {
                             />
                         </div>
                     </div>
+                    <div className="w-full md:w-52">
+                        <label className="block text-sm font-medium text-gray-700 mb-1">Etapa / Turma</label>
+                        <select
+                            value={editionFilter}
+                            onChange={(e) => setEditionFilter(e.target.value)}
+                            className="w-full px-4 py-2 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-brand-primary/50 appearance-none bg-white"
+                        >
+                            <option value="">Todas as Etapas</option>
+                            <option value="ETAPA_2">Etapa II (Novos Cursistas)</option>
+                            <option value="ETAPA_1">Etapa I (Turma Anterior)</option>
+                        </select>
+                    </div>
                 </div>
 
                 {/* Users Table */}
@@ -308,14 +332,25 @@ export default function AdminDashboard() {
                             </thead>
                             <tbody className="divide-y divide-gray-100">
                                 {currentUsers.map((user) => (
-                                    <tr key={user.id} className="hover:bg-gray-50 transition">
+                                    <tr key={user.id} className={`transition ${user.edition === 'ETAPA_2' ? 'bg-amber-50/40 hover:bg-amber-50' : 'hover:bg-gray-50'}`}>
                                         <td className="px-6 py-4">
                                             <div className="flex items-center gap-3">
                                                 <div className="w-10 h-10 rounded-full bg-brand-secondary/10 flex items-center justify-center text-brand-secondary font-bold overflow-hidden">
                                                     {user.image ? <img src={user.image} alt={user.name || ''} className="w-full h-full" /> : (user.name?.[0] || 'U')}
                                                 </div>
                                                 <div>
-                                                    <p className="font-bold text-gray-800">{user.name}</p>
+                                                    <div className="flex items-center gap-2 flex-wrap">
+                                                        <p className="font-bold text-gray-800">{user.name}</p>
+                                                        {user.edition === 'ETAPA_2' ? (
+                                                            <span className="inline-block px-2 py-0.5 bg-amber-500 text-white text-[10px] font-extrabold uppercase tracking-wide rounded-full shadow-sm">
+                                                                Etapa II • Novo
+                                                            </span>
+                                                        ) : (
+                                                            <span className="inline-block px-2 py-0.5 bg-gray-100 text-gray-500 text-[10px] font-semibold rounded-full">
+                                                                Etapa I
+                                                            </span>
+                                                        )}
+                                                    </div>
                                                     <p className="text-xs text-gray-500">{user.email}</p>
                                                     {user.isPcd && <span className="inline-block px-2 py-0.5 bg-purple-100 text-purple-700 text-[10px] font-bold rounded-full mt-1">PcD</span>}
                                                     {user.quotaType && <span className="inline-block px-2 py-0.5 bg-blue-100 text-blue-700 text-[10px] font-bold rounded-full mt-1 ml-1">{user.quotaType}</span>}

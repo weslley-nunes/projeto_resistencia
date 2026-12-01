@@ -137,6 +137,27 @@ export default function DashboardPage() {
 
     return (
         <div className="space-y-6">
+            {/* Banner Período de Recuperação */}
+            <div className="bg-gradient-to-r from-amber-500 via-orange-500 to-brand-primary text-white p-5 rounded-2xl shadow-lg border border-amber-300/40 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+                <div className="space-y-1">
+                    <div className="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-white text-brand-secondary text-xs font-extrabold uppercase tracking-wider">
+                        Período de Recuperação Aberto
+                    </div>
+                    <h2 className="text-lg md:text-xl font-bold">
+                        Está com atividades atrasadas? Substitua suas tarefas passadas pela Recuperação!
+                    </h2>
+                    <p className="text-sm text-white/90">
+                        Candidate-se de forma simples e conclua a nova trilha de <strong>Produção de Podcast</strong> para ficar em dia com o curso.
+                    </p>
+                </div>
+                <Link
+                    href="/dashboard/recuperacao"
+                    className="px-6 py-3 rounded-xl bg-brand-secondary text-white font-bold text-sm hover:bg-black/80 transition shadow-md whitespace-nowrap shrink-0"
+                >
+                    Ir para Recuperação →
+                </Link>
+            </div>
+
             <div className="flex flex-col gap-4">
                 <div className="flex justify-between items-center">
                     <h1 className="text-3xl font-bold font-sans text-brand-secondary">Minha Jornada</h1>

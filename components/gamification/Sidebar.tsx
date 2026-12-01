@@ -2,7 +2,7 @@
 
 import { useSession, signOut } from "next-auth/react";
 import Link from "next/link";
-import { LayoutDashboard, Map, Users, LogOut, Settings, Video, MessageSquare, Download, RotateCcw } from "lucide-react";
+import { LayoutDashboard, Map, Users, LogOut, Settings, Video, MessageSquare, Download, Mic } from "lucide-react";
 import { useEffect } from "react";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
@@ -10,7 +10,7 @@ import { useGameStore } from "@/lib/store";
 
 const sidebarItems = [
     { icon: Map, label: "Trilha", href: "/dashboard" },
-    { icon: RotateCcw, label: "Recuperação", href: "/dashboard/recuperacao", badge: "Aberto" },
+    { icon: Mic, label: "Recuperação", href: "/dashboard/recuperacao", highlight: true },
     { icon: Video, label: "Aulas", href: "/dashboard/aulas" },
     { icon: MessageSquare, label: "Galeria", href: "/dashboard/atividades-publicas" },
     { icon: Download, label: "Baixar Conteúdo", href: "/dashboard/downloads" },
@@ -74,7 +74,7 @@ export default function Sidebar() {
 
             {/* Navigation */}
             <nav className="flex-1 px-4 py-8 space-y-2">
-                {sidebarItems.filter(item => !item.adminOnly || (session?.user as any)?.role === 'ADMIN').map((item) => {
+                {sidebarItems.filter(item => !item.adminOnly || (session?.user as any)?.role === 'ADMIN').map((item: any) => {
                     const isActive = pathname === item.href;
                     return (
                         <Link
@@ -84,8 +84,8 @@ export default function Sidebar() {
                                 "flex items-center justify-between gap-3 px-4 py-3 rounded-xl transition-all duration-200",
                                 isActive
                                     ? "bg-brand-primary text-white font-medium shadow-lg shadow-brand-primary/20"
-                                    : item.badge
-                                        ? "text-brand-accent hover:bg-brand-accent/10 hover:text-brand-accent"
+                                    : item.highlight
+                                        ? "bg-amber-500/15 text-amber-300 border border-amber-400/30 hover:bg-amber-500/25 hover:text-amber-200 font-semibold"
                                         : "text-gray-400 hover:bg-white/5 hover:text-white"
                             )}
                         >
@@ -93,14 +93,9 @@ export default function Sidebar() {
                                 <item.icon size={20} />
                                 {item.label}
                             </span>
-                            {item.badge && (
-                                <span className={cn(
-                                    "text-[10px] font-black uppercase px-2 py-0.5 rounded-full",
-                                    isActive
-                                        ? "bg-white/20 text-white"
-                                        : "bg-brand-accent/20 text-brand-accent border border-brand-accent/30"
-                                )}>
-                                    {item.badge}
+                            {item.highlight && (
+                                <span className="px-2 py-0.5 text-[10px] font-extrabold uppercase rounded-full bg-amber-400 text-brand-secondary">
+                                    Novo
                                 </span>
                             )}
                         </Link>
