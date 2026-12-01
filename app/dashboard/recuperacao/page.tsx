@@ -14,11 +14,13 @@ import {
     Headphones,
     Radio,
     Loader2,
-    Award
+    Award,
+    FileText
 } from 'lucide-react';
 import GameMap from '@/components/GameMap';
 import QuizModal from '@/components/QuizModal';
 import ActivitySubmissionForm from '@/components/ActivitySubmissionForm';
+import PracticalReportForm from '@/components/PracticalReportForm';
 import { useGameStore } from '@/lib/store';
 import { MapNode } from '@/app/modulo1/data';
 import { podcastNodes, podcastQuizQuestions } from './data';
@@ -39,6 +41,9 @@ export default function RecuperacaoPage() {
 
     const isEnrolled = completedNodes.includes('rec-candidatura');
     const isTrailCompleted = completedNodes.includes('rec-podcast-final');
+    const isReportSubmitted = completedNodes.includes('rec-relatorio-pratico');
+
+    const [activeRecoveryTab, setActiveRecoveryTab] = useState<'podcast' | 'relatorio'>('podcast');
 
     // Simple candidacy state
     const [selectedTargets, setSelectedTargets] = useState<string[]>(['Atividades das Aulas Práticas']);
@@ -329,40 +334,112 @@ export default function RecuperacaoPage() {
                 </motion.div>
             ) : (
                 <div className="space-y-6">
-                    {isTrailCompleted && (
-                        <div className="bg-green-50 border border-green-200 rounded-2xl p-5 flex items-center gap-4 text-green-800">
-                            <Award className="text-green-600 shrink-0" size={32} />
-                            <div>
-                                <h3 className="font-bold text-lg">Trilha de Recuperação Concluída!</h3>
-                                <p className="text-sm">
-                                    Você finalizou todas as etapas de Produção de Podcast e o Desafio Final. Sua recuperação está registrada no sistema.
-                                </p>
+                    {/* Selector between 1st and 2nd Recovery Elements */}
+                    <div className="grid sm:grid-cols-2 gap-4">
+                        <button
+                            type="button"
+                            onClick={() => setActiveRecoveryTab('podcast')}
+                            className={`p-5 rounded-2xl border-2 text-left transition flex items-center justify-between gap-4 ${
+                                activeRecoveryTab === 'podcast'
+                                    ? 'bg-amber-50 border-amber-500 shadow-md'
+                                    : 'bg-white border-gray-200 hover:border-amber-300'
+                            }`}
+                        >
+                            <div className="flex items-center gap-3.5">
+                                <div className={`w-11 h-11 rounded-xl flex items-center justify-center ${
+                                    activeRecoveryTab === 'podcast' ? 'bg-amber-500 text-white' : 'bg-gray-100 text-gray-500'
+                                }`}>
+                                    <Mic size={22} />
+                                </div>
+                                <div>
+                                    <p className="text-[11px] font-extrabold uppercase tracking-wider text-amber-700">1ª Recuperação</p>
+                                    <p className="font-bold text-brand-secondary">Trilha: Produção de Podcast</p>
+                                </div>
+                            </div>
+                            <span className={`px-3 py-1 rounded-full text-xs font-bold shrink-0 ${
+                                isTrailCompleted ? 'bg-green-100 text-green-700' : 'bg-amber-100 text-amber-800'
+                            }`}>
+                                {isTrailCompleted ? 'Concluída ✓' : `${completedCount}/${podcastNodes.length}`}
+                            </span>
+                        </button>
+
+                        <button
+                            type="button"
+                            onClick={() => setActiveRecoveryTab('relatorio')}
+                            className={`p-5 rounded-2xl border-2 text-left transition flex items-center justify-between gap-4 ${
+                                activeRecoveryTab === 'relatorio'
+                                    ? 'bg-brand-primary/10 border-brand-primary shadow-md'
+                                    : 'bg-white border-gray-200 hover:border-brand-primary/50'
+                            }`}
+                        >
+                            <div className="flex items-center gap-3.5">
+                                <div className={`w-11 h-11 rounded-xl flex items-center justify-center ${
+                                    activeRecoveryTab === 'relatorio' ? 'bg-brand-primary text-white' : 'bg-gray-100 text-gray-500'
+                                }`}>
+                                    <FileText size={22} />
+                                </div>
+                                <div>
+                                    <p className="text-[11px] font-extrabold uppercase tracking-wider text-brand-primary">2ª Recuperação • Práticas</p>
+                                    <p className="font-bold text-brand-secondary">Relatório de Atividade Prática</p>
+                                </div>
+                            </div>
+                            <span className={`px-3 py-1 rounded-full text-xs font-bold shrink-0 ${
+                                isReportSubmitted ? 'bg-green-100 text-green-700' : 'bg-stone-100 text-stone-700'
+                            }`}>
+                                {isReportSubmitted ? 'Enviado ✓' : 'Substitui Notas'}
+                            </span>
+                        </button>
+                    </div>
+
+                    {activeRecoveryTab === 'podcast' ? (
+                        <div className="space-y-6">
+                            {isTrailCompleted && (
+                                <div className="bg-green-50 border border-green-200 rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-green-800">
+                                    <div className="flex items-center gap-4">
+                                        <Award className="text-green-600 shrink-0" size={32} />
+                                        <div>
+                                            <h3 className="font-bold text-lg">Trilha de Podcast Concluída!</h3>
+                                            <p className="text-sm">
+                                                Agora você também pode preencher a 2ª Recuperação (Relatório de Atividade Prática) para substituir as notas práticas pendentes.
+                                            </p>
+                                        </div>
+                                    </div>
+                                    <button
+                                        type="button"
+                                        onClick={() => setActiveRecoveryTab('relatorio')}
+                                        className="px-4 py-2.5 rounded-xl bg-green-700 text-white font-bold text-xs hover:bg-green-800 transition shrink-0"
+                                    >
+                                        Ir para Relatório Prático →
+                                    </button>
+                                </div>
+                            )}
+
+                            <div className="bg-white p-5 rounded-2xl border border-gray-100 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+                                <div>
+                                    <h2 className="text-xl font-bold text-brand-secondary">
+                                        Trilha 1: Do Roteiro à Publicação do Seu Podcast
+                                    </h2>
+                                    <p className="text-sm text-gray-500">
+                                        Clique na etapa dourada pulsante para começar e avance passo a passo até publicar seu episódio.
+                                    </p>
+                                </div>
+                                <span className="px-4 py-2 rounded-xl bg-amber-50 text-amber-800 border border-amber-200 text-xs font-bold whitespace-nowrap">
+                                    Candidatura Confirmada ✓
+                                </span>
+                            </div>
+
+                            <div className="w-full">
+                                <GameMap
+                                    nodes={podcastNodes}
+                                    onNodeClick={handleNodeClick}
+                                    completedNodes={completedNodes}
+                                    backgroundImage="/assets/podcast_map_bg.jpg"
+                                />
                             </div>
                         </div>
+                    ) : (
+                        <PracticalReportForm />
                     )}
-
-                    <div className="bg-white p-5 rounded-2xl border border-gray-100 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
-                        <div>
-                            <h2 className="text-xl font-bold text-brand-secondary">
-                                Trilha 1: Do Roteiro à Publicação do Seu Podcast
-                            </h2>
-                            <p className="text-sm text-gray-500">
-                                Clique na etapa dourada pulsante para começar e avance passo a passo até publicar seu episódio.
-                            </p>
-                        </div>
-                        <span className="px-4 py-2 rounded-xl bg-amber-50 text-amber-800 border border-amber-200 text-xs font-bold whitespace-nowrap">
-                            Candidatura Confirmada ✓
-                        </span>
-                    </div>
-
-                    <div className="w-full">
-                        <GameMap
-                            nodes={podcastNodes}
-                            onNodeClick={handleNodeClick}
-                            completedNodes={completedNodes}
-                            backgroundImage="/assets/podcast_map_bg.jpg"
-                        />
-                    </div>
                 </div>
             )}
 

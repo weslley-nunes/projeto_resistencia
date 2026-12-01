@@ -32,7 +32,7 @@ export async function POST(request: Request) {
         let content = formData.get('content') as string | null;
         let fileUrl = null;
 
-        if (type === 'file-upload') {
+        if (type === 'file-upload' || type === 'report') {
             const file = formData.get('file') as File | null;
             if (file && file.size > 0) {
                 const bytes = await file.arrayBuffer();
@@ -46,7 +46,7 @@ export async function POST(request: Request) {
                 
                 await writeFile(filePath, buffer);
                 fileUrl = `/uploads/${filename}`;
-            } else {
+            } else if (type === 'file-upload') {
                  return NextResponse.json({ error: 'Nenhum arquivo válido foi enviado.' }, { status: 400 });
             }
         }
