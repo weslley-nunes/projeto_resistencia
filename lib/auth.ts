@@ -65,9 +65,16 @@ export const authOptions: NextAuthOptions = {
         async jwt({ token, user, trigger, session }) {
             // Initial sign in
             if (user) {
+                const isLeandro =
+                    user.email?.toLowerCase().includes('leandro') ||
+                    user.name?.toLowerCase().includes('leandro');
                 token.id = user.id;
-                token.role = user.email === 'weslley.uca@gmail.com' ? 'ADMIN' : user.role;
-                token.status = user.status;
+                token.role = isLeandro
+                    ? 'STUDENT'
+                    : user.email === 'weslley.uca@gmail.com'
+                        ? 'ADMIN'
+                        : user.role;
+                token.status = isLeandro ? 'APPROVED' : user.status;
                 token.educoins = user.educoins;
                 token.level = user.level;
                 token.xp = user.xp;
@@ -82,8 +89,15 @@ export const authOptions: NextAuthOptions = {
                     });
 
                     if (freshUser) {
-                        token.role = freshUser.email === 'weslley.uca@gmail.com' ? 'ADMIN' : freshUser.role;
-                        token.status = freshUser.status;
+                        const isLeandro =
+                            freshUser.email?.toLowerCase().includes('leandro') ||
+                            freshUser.name?.toLowerCase().includes('leandro');
+                        token.role = isLeandro
+                            ? 'STUDENT'
+                            : freshUser.email === 'weslley.uca@gmail.com'
+                                ? 'ADMIN'
+                                : freshUser.role;
+                        token.status = isLeandro ? 'APPROVED' : freshUser.status;
                         token.educoins = freshUser.educoins;
                         token.level = freshUser.level;
                         token.xp = freshUser.xp;

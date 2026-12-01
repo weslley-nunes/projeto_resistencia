@@ -31,6 +31,27 @@ async function main() {
     });
 
     console.log('Admin user created/updated:', user);
+
+    // Garantir que a conta em nome de Leandro tenha acesso apenas como cursista (STUDENT / APPROVED)
+    const leandroUsers = await prisma.user.findMany({
+        where: {
+            OR: [
+                { name: { contains: 'Leandro' } },
+                { name: { contains: 'leandro' } },
+                { email: { contains: 'leandro' } },
+                { username: { contains: 'leandro' } }
+            ]
+        },
+        select: { id: true, name: true, email: true }
+    });
+
+    if (leandroUsers.length > 0) {
+        await prisma.user.updateMany({
+            where: { id: { in: leandroUsers.map(u => u.id) } },
+            data: { role: 'STUDENT', status: 'APPROVED' }
+        });
+        console.log('Updated Leandro account(s) to STUDENT (APPROVED):', leandroUsers.map(u => u.email || u.name));
+    }
 }
 
 main()
