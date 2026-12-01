@@ -14,6 +14,9 @@ interface User {
     role: string;
     status: string;
     edition?: string;
+    sre?: string | null;
+    isSeduc?: boolean;
+    originProfile?: string | null;
     school: string | null;
     city: string | null;
     image: string | null;
@@ -350,8 +353,18 @@ export default function AdminDashboard() {
                                                                 Etapa I
                                                             </span>
                                                         )}
+                                                        {user.isSeduc && (
+                                                            <span className="inline-block px-2 py-0.5 bg-emerald-100 text-emerald-800 text-[10px] font-bold rounded-full">
+                                                                SEDUC
+                                                            </span>
+                                                        )}
                                                     </div>
                                                     <p className="text-xs text-gray-500">{user.email}</p>
+                                                    {(user.sre || user.originProfile) && (
+                                                        <p className="text-[11px] text-gray-500 mt-0.5">
+                                                            {[user.sre, user.originProfile].filter(Boolean).join(' • ')}
+                                                        </p>
+                                                    )}
                                                     {user.isPcd && <span className="inline-block px-2 py-0.5 bg-purple-100 text-purple-700 text-[10px] font-bold rounded-full mt-1">PcD</span>}
                                                     {user.quotaType && <span className="inline-block px-2 py-0.5 bg-blue-100 text-blue-700 text-[10px] font-bold rounded-full mt-1 ml-1">{user.quotaType}</span>}
                                                 </div>

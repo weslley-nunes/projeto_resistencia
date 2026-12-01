@@ -32,22 +32,31 @@ export async function POST(req: Request) {
         const formData = await req.formData();
 
         const name = formData.get('name') as string;
+        const rg = (formData.get('rg') as string) || '';
         const email = formData.get('email') as string;
         const cpf = formData.get('cpf') as string;
         const phone = formData.get('phone') as string;
         const city = formData.get('city') as string;
+        const sre = (formData.get('sre') as string) || '';
+        const isSeduc = formData.get('isSeduc') === 'true';
+        const originProfile = (formData.get('originProfile') as string) || '';
         const school = formData.get('school') as string;
         const jobTitle = formData.get('jobTitle') as string;
         const teachingTime = formData.get('teachingTime') as string;
         const educationLevel = formData.get('educationLevel') as string;
         const trainingArea = formData.get('trainingArea') as string;
         const quotaType = formData.get('quotaType') as string;
+        const pcdDetails = (formData.get('pcdDetails') as string) || '';
         const edition = (formData.get('edition') as string) || 'ETAPA_2';
         const file = formData.get('file') as File;
 
         // Basic validation
-        if (!name || !email || !cpf || !phone || !quotaType) {
+        if (!name || !rg || !email || !cpf || !phone || !city || !sre || !originProfile || !school || !jobTitle || !teachingTime || !educationLevel || !trainingArea || !quotaType) {
             return new NextResponse('Missing required fields', { status: 400 });
+        }
+
+        if (file && file.size > 7 * 1024 * 1024) {
+            return new NextResponse('O arquivo PDF excede o limite máximo de 7MB do Edital.', { status: 400 });
         }
 
         console.log(`[Registration] Attempting to register ${email} (${cpf})`);
@@ -102,10 +111,11 @@ export async function POST(req: Request) {
         const registration = await executeWithRetry(async () => {
             return prisma.registration.create({
                 data: {
-                    name, email, cpf, phone, city,
+                    name, rg, email, cpf, phone, city,
+                    sre, isSeduc, originProfile,
                     school, jobTitle, teachingTime,
                     educationLevel, trainingArea,
-                    quotaType,
+                    quotaType, pcdDetails,
                     edition,
                     fileUrl
                 }

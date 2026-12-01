@@ -79,6 +79,11 @@ model User {
   level    Int            @default(1)
 
   // Documents & Special Status
+  rg                String?
+  sre               String?
+  isSeduc           Boolean @default(false)
+  originProfile     String?
+  pcdDetails        String?
   documentsUrl      String?
   quotaDocumentsUrl String? // URL for quota documents
   pcdDocumentsUrl   String? // URL for PcD documents
@@ -103,18 +108,23 @@ model VerificationToken {
 model Registration {
   id             String @id @default(cuid())
   name           String
+  rg             String?
   email          String @unique
   cpf            String @unique
   phone          String
   city           String
+  sre            String?
+  isSeduc        Boolean @default(false)
+  originProfile  String?
   school         String
   jobTitle       String
   teachingTime   String
   educationLevel String
   trainingArea   String
 
-  quotaType String? // AMPLA, INDIGENA, QUILOMBOLA, PCD
-  fileUrl   String? // Path to the uploaded PDF
+  quotaType  String? // AMPLA, INDIGENA, QUILOMBOLA, PCD
+  pcdDetails String?
+  fileUrl    String? // Path to the uploaded PDF
 
   edition   String   @default("ETAPA_1") // ETAPA_1, ETAPA_2
   status    String   @default("PENDING") // PENDING, EXPORTED
