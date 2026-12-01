@@ -27,6 +27,18 @@ export async function GET(request: Request) {
             return new NextResponse('User not found', { status: 404 });
         }
 
+        // Track dashboard access (throttled to at most once per 15 minutes)
+        const fifteenMinsAgo = new Date(Date.now() - 15 * 60 * 1000);
+        if (!user.lastAccessAt || user.lastAccessAt < fifteenMinsAgo) {
+            prisma.user.update({
+                where: { id: user.id },
+                data: {
+                    lastAccessAt: new Date(),
+                    ...(!user.lastAccessAt ? { accessCount: { increment: 1 } } : {})
+                }
+            }).catch(err => console.error('Error updating lastAccessAt:', err));
+        }
+
         const completedNodes = user.progress.map((p: any) => p.nodeId);
 
         return NextResponse.json({

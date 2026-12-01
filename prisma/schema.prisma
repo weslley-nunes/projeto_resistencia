@@ -73,10 +73,14 @@ model User {
   trainingArea   String?
 
   // Gamification & Progress
-  educoins Int            @default(0)
-  progress UserProgress[]
-  xp       Int            @default(0)
-  level    Int            @default(1)
+  educoins        Int            @default(0)
+  progress        UserProgress[]
+  xp              Int            @default(0)
+  level           Int            @default(1)
+  lastAccessAt    DateTime?
+  accessCount     Int            @default(0)
+  lastAlertSentAt DateTime?
+  lastAlertPeriod String?
 
   // Documents & Special Status
   rg                String?

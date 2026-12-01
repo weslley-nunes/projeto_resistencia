@@ -3,7 +3,7 @@
 import { useSession, signOut } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { Download, CheckCircle, XCircle, Search, Shield, LogOut, ArrowLeft, FileText, Trash2, Filter, ChevronLeft, ChevronRight, ExternalLink, FileSpreadsheet, RotateCcw } from 'lucide-react';
+import { Download, CheckCircle, XCircle, Search, Shield, LogOut, ArrowLeft, FileText, Trash2, Filter, ChevronLeft, ChevronRight, ExternalLink, FileSpreadsheet, RotateCcw, Clock } from 'lucide-react';
 import Link from 'next/link';
 import { calculateCourseGrade } from '@/lib/grades';
 
@@ -224,6 +224,13 @@ export default function AdminDashboard() {
                             <FileSpreadsheet size={20} />
                             Inscrições (Excel)
                         </button>
+                        <Link
+                            href="/admin/acessos"
+                            className="bg-amber-500 hover:bg-amber-600 text-white px-5 py-3 rounded-xl flex items-center gap-2 font-bold shadow-lg shadow-amber-500/20 transition"
+                        >
+                            <Clock size={20} />
+                            Acessos & Alertas
+                        </Link>
                         <Link
                             href="/admin/activities"
                             className="bg-brand-primary hover:bg-brand-primary/90 text-white px-6 py-3 rounded-xl flex items-center gap-2 font-bold shadow-lg shadow-brand-primary/20 transition"

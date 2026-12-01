@@ -44,6 +44,23 @@ export const authOptions: NextAuthOptions = {
     session: {
         strategy: "jwt",
     },
+    events: {
+        async signIn({ user }) {
+            if (user?.id) {
+                try {
+                    await prisma.user.update({
+                        where: { id: user.id },
+                        data: {
+                            lastAccessAt: new Date(),
+                            accessCount: { increment: 1 }
+                        }
+                    });
+                } catch (error) {
+                    console.error("Error updating signIn access tracking:", error);
+                }
+            }
+        }
+    },
     callbacks: {
         async jwt({ token, user, trigger, session }) {
             // Initial sign in
