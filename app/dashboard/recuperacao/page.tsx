@@ -249,91 +249,73 @@ export default function RecuperacaoPage() {
                 </div>
             </div>
 
-            {/* Candidatura Simples OR Trilha de Podcast */}
-            {!isEnrolled ? (
+            {/* Candidatura Simples (opcional, não bloqueia acesso) + Trilha de Podcast + Relatório Prático */}
+            {!isEnrolled && (
                 <motion.div
-                    initial={{ opacity: 0, y: 16 }}
+                    initial={{ opacity: 0, y: 12 }}
                     animate={{ opacity: 1, y: 0 }}
-                    className="bg-white rounded-3xl p-8 shadow-lg border border-amber-200 max-w-3xl mx-auto"
+                    className="bg-amber-50/80 rounded-3xl p-6 shadow-sm border border-amber-200"
                 >
-                    <div className="flex items-center gap-3 mb-4">
-                        <div className="w-11 h-11 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center">
-                            <Radio size={22} />
-                        </div>
-                        <div>
-                            <h2 className="text-2xl font-bold text-brand-secondary">Candidatura Simples à Recuperação</h2>
-                            <p className="text-sm text-gray-500">Confirme sua participação para liberar imediatamente a trilha de Podcast.</p>
+                    <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                        <div className="flex items-center gap-3">
+                            <div className="w-10 h-10 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+                                <Radio size={20} />
+                            </div>
+                            <div>
+                                <h2 className="text-lg font-bold text-brand-secondary">Registrar Participação na Recuperação (Opcional)</h2>
+                                <p className="text-xs text-gray-600">As trilhas abaixo já estão liberadas! Se quiser, informe quais atividades deseja substituir:</p>
+                            </div>
                         </div>
                     </div>
 
-                    <form onSubmit={handleEnroll} className="space-y-6 mt-6">
-                        <div>
-                            <label className="block text-sm font-bold text-gray-700 mb-3">
-                                Quais atividades atrasadas você deseja substituir? (opcional)
-                            </label>
-                            <div className="grid sm:grid-cols-2 gap-2.5">
-                                {OVERDUE_OPTIONS.map(option => {
-                                    const checked = selectedTargets.includes(option);
-                                    return (
-                                        <button
-                                            key={option}
-                                            type="button"
-                                            onClick={() => toggleTarget(option)}
-                                            className={`p-3 rounded-xl border text-left text-sm font-medium transition flex items-center gap-2.5 ${
-                                                checked
-                                                    ? 'bg-amber-50 border-amber-400 text-amber-900'
-                                                    : 'bg-gray-50 border-gray-200 text-gray-600 hover:bg-gray-100'
-                                            }`}
-                                        >
-                                            <span className={`w-4 h-4 rounded flex items-center justify-center text-xs ${
-                                                checked ? 'bg-amber-500 text-white' : 'bg-white border border-gray-300'
-                                            }`}>
-                                                {checked ? '✓' : ''}
-                                            </span>
-                                            {option}
-                                        </button>
-                                    );
-                                })}
-                            </div>
+                    <form onSubmit={handleEnroll} className="space-y-4 mt-4">
+                        <div className="flex flex-wrap gap-2">
+                            {OVERDUE_OPTIONS.map(option => {
+                                const checked = selectedTargets.includes(option);
+                                return (
+                                    <button
+                                        key={option}
+                                        type="button"
+                                        onClick={() => toggleTarget(option)}
+                                        className={`px-3 py-2 rounded-xl border text-xs font-medium transition flex items-center gap-2 ${
+                                            checked
+                                                ? 'bg-amber-500 border-amber-500 text-white'
+                                                : 'bg-white border-gray-200 text-gray-600 hover:bg-gray-50'
+                                        }`}
+                                    >
+                                        <span>{checked ? '✓' : '+'}</span>
+                                        {option}
+                                    </button>
+                                );
+                            })}
                         </div>
 
-                        <div>
-                            <label className="block text-sm font-bold text-gray-700 mb-2">
-                                Observação rápida (opcional)
-                            </label>
-                            <textarea
+                        <div className="flex flex-col sm:flex-row gap-3">
+                            <input
+                                type="text"
                                 value={justification}
                                 onChange={(e) => setJustification(e.target.value)}
-                                placeholder="Ex.: Tive dificuldade de envio na Etapa 2 e vou substituir pelo episódio de podcast..."
-                                className="w-full p-3 rounded-xl border border-gray-200 focus:ring-2 focus:ring-amber-400 outline-none text-sm h-24 resize-y"
+                                placeholder="Observação rápida (opcional)..."
+                                className="flex-1 px-4 py-2.5 rounded-xl border border-gray-200 bg-white focus:ring-2 focus:ring-amber-400 outline-none text-sm"
                             />
+                            <button
+                                type="submit"
+                                disabled={enrolling}
+                                className="px-6 py-2.5 rounded-xl bg-brand-secondary text-white font-bold text-sm hover:bg-black/80 transition flex items-center justify-center gap-2 disabled:opacity-50 shrink-0"
+                            >
+                                {enrolling ? <Loader2 className="animate-spin" size={16} /> : <Headphones size={16} />}
+                                {enrolling ? 'Registrando...' : 'Registrar Substituição (+20 Educoins)'}
+                            </button>
                         </div>
 
                         {enrollError && (
-                            <p className="text-sm text-red-600 bg-red-50 p-3 rounded-xl">{enrollError}</p>
+                            <p className="text-xs text-red-600 bg-red-50 p-2 rounded-lg">{enrollError}</p>
                         )}
-
-                        <button
-                            type="submit"
-                            disabled={enrolling}
-                            className="w-full py-4 rounded-2xl bg-gradient-to-r from-amber-500 to-brand-primary text-white font-extrabold text-base hover:opacity-95 transition shadow-lg flex items-center justify-center gap-2 disabled:opacity-50"
-                        >
-                            {enrolling ? (
-                                <>
-                                    <Loader2 className="animate-spin" size={20} />
-                                    Confirmando candidatura...
-                                </>
-                            ) : (
-                                <>
-                                    <Headphones size={20} />
-                                    Confirmar Candidatura e Iniciar Trilha de Podcast
-                                </>
-                            )}
-                        </button>
                     </form>
                 </motion.div>
-            ) : (
-                <div className="space-y-6">
+            )}
+
+            <div className="space-y-6">
                     {/* Selector between 1st and 2nd Recovery Elements */}
                     <div className="grid sm:grid-cols-2 gap-4">
                         <button
@@ -423,8 +405,8 @@ export default function RecuperacaoPage() {
                                         Clique na etapa dourada pulsante para começar e avance passo a passo até publicar seu episódio.
                                     </p>
                                 </div>
-                                <span className="px-4 py-2 rounded-xl bg-amber-50 text-amber-800 border border-amber-200 text-xs font-bold whitespace-nowrap">
-                                    Candidatura Confirmada ✓
+                                <span className="px-4 py-2 rounded-xl bg-green-50 text-green-800 border border-green-200 text-xs font-bold whitespace-nowrap">
+                                    Acesso Liberado ✓
                                 </span>
                             </div>
 
@@ -441,7 +423,6 @@ export default function RecuperacaoPage() {
                         <PracticalReportForm />
                     )}
                 </div>
-            )}
 
             {/* SLIDE VIEWER MODAL */}
             <AnimatePresence>

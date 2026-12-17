@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth/next';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
-import { writeFile } from 'fs/promises';
+import { writeFile, mkdir } from 'fs/promises';
 import path from 'path';
 
 export async function POST(request: Request) {
@@ -42,6 +42,7 @@ export async function POST(request: Request) {
                 const filename = `${Date.now()}-${file.name.replace(/[^a-zA-Z0-9.-]/g, '_')}`;
                 
                 const uploadDir = path.join(process.cwd(), 'public', 'uploads');
+                await mkdir(uploadDir, { recursive: true });
                 const filePath = path.join(uploadDir, filename);
                 
                 await writeFile(filePath, buffer);

@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "postinstall": "prisma generate",
     "dev": "next dev --webpack",
     "build": "next build --webpack",
     "start": "npx prisma db push && node create_admin.js && node scripts/import_seed.js && node scripts/fix_progress.js && node scripts/daily_backup.js & next start",
