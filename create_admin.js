@@ -17,15 +17,15 @@ async function main() {
         where: { username: username },
         update: {
             password: hashedPassword,
-            role: 'ADMIN' // Ensure they are admin
+            role: 'ADMIN', // Ensure they are admin
+            status: 'APPROVED'
         },
         create: {
             username: username,
             password: hashedPassword,
             role: 'ADMIN',
+            status: 'APPROVED',
             name: 'Administrador',
-            // We will assume email is unique but optional, so let's provide a dummy one just in case unique constraint fails on nulls (some DBs do, though Prisma handles optional unique well usually)
-            // Actually let's give it a dedicated email just to be safe and accessible if needed.
             email: 'admin@sistema.local'
         }
     });

@@ -68,13 +68,18 @@ export const authOptions: NextAuthOptions = {
                 const isLeandro =
                     user.email?.toLowerCase().includes('leandro') ||
                     user.name?.toLowerCase().includes('leandro');
+                const isSuperAdmin =
+                    user.email === 'weslley.uca@gmail.com' ||
+                    user.email === 'admin@sistema.local' ||
+                    // @ts-ignore
+                    user.username === 'admin';
                 token.id = user.id;
                 token.role = isLeandro
                     ? 'STUDENT'
-                    : user.email === 'weslley.uca@gmail.com'
+                    : isSuperAdmin
                         ? 'ADMIN'
                         : user.role;
-                token.status = isLeandro ? 'APPROVED' : user.status;
+                token.status = isLeandro || isSuperAdmin ? 'APPROVED' : user.status;
                 token.educoins = user.educoins;
                 token.level = user.level;
                 token.xp = user.xp;
@@ -92,12 +97,16 @@ export const authOptions: NextAuthOptions = {
                         const isLeandro =
                             freshUser.email?.toLowerCase().includes('leandro') ||
                             freshUser.name?.toLowerCase().includes('leandro');
+                        const isSuperAdmin =
+                            freshUser.email === 'weslley.uca@gmail.com' ||
+                            freshUser.email === 'admin@sistema.local' ||
+                            freshUser.username === 'admin';
                         token.role = isLeandro
                             ? 'STUDENT'
-                            : freshUser.email === 'weslley.uca@gmail.com'
+                            : isSuperAdmin
                                 ? 'ADMIN'
                                 : freshUser.role;
-                        token.status = isLeandro ? 'APPROVED' : freshUser.status;
+                        token.status = isLeandro || isSuperAdmin ? 'APPROVED' : freshUser.status;
                         token.educoins = freshUser.educoins;
                         token.level = freshUser.level;
                         token.xp = freshUser.xp;

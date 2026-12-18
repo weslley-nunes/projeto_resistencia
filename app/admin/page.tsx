@@ -138,6 +138,10 @@ export default function AdminDashboard() {
         window.location.href = '/api/admin/export?format=xlsx';
     };
 
+    const handleExportEtapa2Excel = () => {
+        window.location.href = '/api/admin/export?format=xlsx&edition=ETAPA_2';
+    };
+
     // Filter Logic
     const filteredUsers = users.filter(user => {
         const matchesSearch =
@@ -223,6 +227,13 @@ export default function AdminDashboard() {
                         >
                             <FileSpreadsheet size={20} />
                             Inscrições (Excel)
+                        </button>
+                        <button
+                            onClick={handleExportEtapa2Excel}
+                            className="bg-amber-600 hover:bg-amber-700 text-white px-5 py-3 rounded-xl flex items-center gap-2 font-bold shadow-lg shadow-amber-600/20 transition"
+                        >
+                            <FileSpreadsheet size={20} />
+                            Planilha Etapa II
                         </button>
                         <Link
                             href="/admin/acessos"

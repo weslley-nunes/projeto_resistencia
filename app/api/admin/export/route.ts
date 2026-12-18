@@ -23,6 +23,7 @@ export async function GET(req: Request) {
     try {
         const { searchParams } = new URL(req.url);
         const format = searchParams.get('format') || 'csv';
+        const editionFilter = searchParams.get('edition'); // e.g., ETAPA_2 or ETAPA_1
 
         // 1. Fetch all users from User table
         const users = await prisma.user.findMany({
@@ -70,14 +71,22 @@ export async function GET(req: Request) {
             }
 
             const regDate = reg ? reg.createdAt.toISOString() : '';
+            const edition = reg?.edition || u.edition || 'ETAPA_1';
+
+            if (editionFilter && edition !== editionFilter) continue;
 
             exportData.push({
                 id: u.id,
+                edition,
                 name: u.name || reg?.name || '',
+                rg: u.rg || reg?.rg || '',
                 email: u.email,
                 cpf: u.cpf || reg?.cpf || '',
                 phone: u.phone || reg?.phone || '',
+                isSeduc: (u.isSeduc || reg?.isSeduc) ? 'Sim' : 'Não',
+                sre: u.sre || reg?.sre || '',
                 city: u.city || reg?.city || '',
+                originProfile: u.originProfile || reg?.originProfile || '',
                 school: u.school || reg?.school || '',
                 jobTitle: u.jobTitle || reg?.jobTitle || '',
                 teachingTime: u.teachingTime || reg?.teachingTime || '',
@@ -85,6 +94,8 @@ export async function GET(req: Request) {
                 trainingArea: u.trainingArea || reg?.trainingArea || '',
                 quotaType: quota,
                 isPcd: isPcdStr,
+                pcdDetails: u.pcdDetails || reg?.pcdDetails || '',
+                fileUrl: u.documentsUrl || reg?.fileUrl || '',
                 status: u.status,
                 role: u.role,
                 createdAt: regDate,
@@ -100,14 +111,22 @@ export async function GET(req: Request) {
 
             const isPcdStr = reg.quotaType === 'PCD' ? 'Sim' : 'Não';
             const quota = reg.quotaType === 'PCD' ? 'AMPLA' : (reg.quotaType || 'AMPLA');
+            const edition = reg.edition || 'ETAPA_1';
+
+            if (editionFilter && edition !== editionFilter) continue;
 
             exportData.push({
                 id: reg.id,
+                edition,
                 name: reg.name,
+                rg: reg.rg || '',
                 email: reg.email,
                 cpf: reg.cpf,
                 phone: reg.phone,
+                isSeduc: reg.isSeduc ? 'Sim' : 'Não',
+                sre: reg.sre || '',
                 city: reg.city,
+                originProfile: reg.originProfile || '',
                 school: reg.school,
                 jobTitle: reg.jobTitle,
                 teachingTime: reg.teachingTime,
@@ -115,6 +134,8 @@ export async function GET(req: Request) {
                 trainingArea: reg.trainingArea,
                 quotaType: quota,
                 isPcd: isPcdStr,
+                pcdDetails: reg.pcdDetails || '',
+                fileUrl: reg.fileUrl || '',
                 status: 'PENDING',
                 role: 'STUDENT',
                 createdAt: reg.createdAt.toISOString(),
@@ -128,18 +149,25 @@ export async function GET(req: Request) {
             // Generate Excel sheet
             const excelData = exportData.map(item => ({
                 'ID': item.id,
+                'Etapa': item.edition === 'ETAPA_2' ? 'Etapa II (Edital 005/2026)' : 'Etapa I',
                 'Nome': item.name,
+                'RG': item.rg,
                 'Email': item.email,
                 'CPF': item.cpf,
                 'Telefone': item.phone,
-                'Cidade': item.city,
-                'Escola': item.school,
+                'SEDUC-TO': item.isSeduc,
+                'SRE / Origem': item.sre,
+                'Município': item.city,
+                'Perfil no Edital': item.originProfile,
+                'Escola / Setor': item.school,
                 'Cargo': item.jobTitle,
                 'Tempo Docencia': item.teachingTime,
                 'Escolaridade': item.educationLevel,
                 'Area': item.trainingArea,
                 'Cota': item.quotaType,
                 'PcD': item.isPcd,
+                'Detalhes PcD': item.pcdDetails,
+                'Documento PDF': item.fileUrl,
                 'Status': item.status,
                 'Funcao': item.role,
                 'Data Inscrição': item.createdAt ? new Date(item.createdAt).toLocaleString('pt-BR') : ''
@@ -147,14 +175,17 @@ export async function GET(req: Request) {
 
             const worksheet = XLSX.utils.json_to_sheet(excelData);
             const workbook = XLSX.utils.book_new();
-            XLSX.utils.book_append_sheet(workbook, worksheet, 'Inscrições');
+            XLSX.utils.book_append_sheet(workbook, worksheet, editionFilter === 'ETAPA_2' ? 'Etapa II - Edital 005' : 'Inscrições');
 
             const buf = XLSX.write(workbook, { type: 'buffer', bookType: 'xlsx' });
+            const fileName = editionFilter === 'ETAPA_2'
+                ? 'inscricoes_etapa2_edital_005_2026.xlsx'
+                : 'inscricoes_resistencia.xlsx';
 
             return new NextResponse(buf, {
                 headers: {
                     'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-                    'Content-Disposition': 'attachment; filename="inscricoes_resistencia.xlsx"'
+                    'Content-Disposition': `attachment; filename="${fileName}"`
                 }
             });
         }
