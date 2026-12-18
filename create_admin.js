@@ -32,25 +32,46 @@ async function main() {
 
     console.log('Admin user created/updated:', user);
 
-    // Garantir que a conta em nome de Leandro tenha acesso apenas como cursista (STUDENT / APPROVED)
-    const leandroUsers = await prisma.user.findMany({
+    // Garantir que a conta em nome de Leandro tenha acesso apenas como cursista (STUDENT / APPROVED) com login e senha
+    const leandroUsername = 'leandro';
+    const leandroPasswordRaw = 'Resistencia@2026';
+    const leandroHashedPassword = await bcrypt.hash(leandroPasswordRaw, 10);
+
+    const existingLeandro = await prisma.user.findFirst({
         where: {
             OR: [
+                { email: 'leandroferreiracosta83@gmail.com' },
+                { username: leandroUsername },
                 { name: { contains: 'Leandro' } },
                 { name: { contains: 'leandro' } },
-                { email: { contains: 'leandro' } },
-                { username: { contains: 'leandro' } }
+                { email: { contains: 'leandro' } }
             ]
-        },
-        select: { id: true, name: true, email: true }
+        }
     });
 
-    if (leandroUsers.length > 0) {
-        await prisma.user.updateMany({
-            where: { id: { in: leandroUsers.map(u => u.id) } },
-            data: { role: 'STUDENT', status: 'APPROVED' }
+    if (existingLeandro) {
+        await prisma.user.update({
+            where: { id: existingLeandro.id },
+            data: {
+                username: leandroUsername,
+                password: leandroHashedPassword,
+                role: 'STUDENT',
+                status: 'APPROVED'
+            }
         });
-        console.log('Updated Leandro account(s) to STUDENT (APPROVED):', leandroUsers.map(u => u.email || u.name));
+        console.log('Updated Leandro trainee account with credentials:', existingLeandro.email || leandroUsername);
+    } else {
+        await prisma.user.create({
+            data: {
+                name: 'Leandro Ferreira Costa',
+                email: 'leandroferreiracosta83@gmail.com',
+                username: leandroUsername,
+                password: leandroHashedPassword,
+                role: 'STUDENT',
+                status: 'APPROVED'
+            }
+        });
+        console.log('Created Leandro trainee account: leandroferreiracosta83@gmail.com');
     }
 }
 
